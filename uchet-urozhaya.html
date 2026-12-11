@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2e7d32">
+<title>Учёт урожая по сортам</title>
+<style>
+:root{--bg:#f4f6f4;--card:#fff;--green:#2e7d32;--green-l:#e8f5e9;--text:#263238;--muted:#78909c;--border:#dde5dd;--danger:#c62828;--blue:#1565c0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{background:var(--green);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:1.15rem;margin:0;flex:1}
+.badge{padding:4px 10px;border-radius:999px;font-size:.78rem;background:rgba(255,255,255,.2)}
+.badge.on{background:#fff;color:var(--green)}
+nav{display:flex;background:#fff;border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:0;z-index:5}
+nav button{flex:1;min-width:110px;padding:12px 8px;border:0;background:none;font-size:.95rem;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent}
+nav button.active{color:var(--green);border-bottom-color:var(--green);font-weight:600}
+main{max-width:980px;margin:0 auto;padding:14px}
+section{display:none}
+section.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:1.05rem;margin:0 0 10px}
+.grid{display:grid;gap:10px}
+.grid.f{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:3px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--border);border-radius:8px;font-size:.95rem;background:#fff}
+textarea{resize:vertical}
+button.btn{background:var(--green);color:#fff;border:0;padding:10px 16px;border-radius:8px;font-size:.95rem;cursor:pointer}
+button.btn.secondary{background:#eceff1;color:var(--text)}
+button.btn.danger{background:var(--danger)}
+button.btn.small{padding:5px 10px;font-size:.8rem}
+button.btn:disabled{opacity:.5;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{padding:8px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+th{background:var(--green-l);color:var(--green)}
+.scroll{overflow-x:auto}
+.total-row td{font-weight:700;background:var(--green-l)}
+.subtotal-row td{font-weight:600;background:#f7f9f7}
+.kpi{background:var(--green-l);border:1px solid #c8e6c9;border-radius:12px;padding:12px;text-align:center}
+.kpi .v{font-size:1.4rem;font-weight:700;color:var(--green)}
+.kpi .t{font-size:.8rem;color:var(--muted)}
+.list-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.list-item span{flex:1}
+.muted{color:var(--muted);font-size:.85rem}
+.err{color:var(--danger)}
+.big-weight{font-size:2.6rem;font-weight:700;text-align:center;color:var(--green);font-variant-numeric:tabular-nums;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#323232;color:#fff;padding:10px 18px;border-radius:24px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .3s;max-width:90vw;z-index:9}
+#toast.show{opacity:1}
+#toast.err{background:var(--danger)}
+</style>
+</head>
+<body>
+<header><h1>🌱 Учёт урожая по сортам</h1><span class="badge" id="bt-badge">Bluetooth: не подключено</span></header>
+<nav>
+<button data-tab="records" class="active">Записи</button>
+<button data-tab="summary">Сводка</button>
+<button data-tab="catalog">Справочники</button>
+<button data-tab="scales">Весы / Bluetooth</button>
+</nav>
+<main>
+
+<section id="tab-records" class="active">
+<div class="card">
+<h2>Фильтры</h2>
+<div class="grid f">
+<div><label>Период с</label><input type="date" id="f-from"></div>
+<div><label>по</label><input type="date" id="f-to"></div>
+<div><label>Культура</label><select id="f-culture"></select></div>
+<div><label>Сорт</label><select id="f-variety"></select></div>
+<div><label>Поиск (сорт, участок, комментарий)</label><input type="text" id="f-q" placeholder="например: Клери"></div>
+</div>
+<div class="row" style="margin-top:10px"><button class="btn secondary" id="f-reset">Сбросить фильтры</button></div>
+</div>
+
+<div class="card">
+<h2 id="rec-form-title">Новая запись</h2>
+<div class="grid f">
+<div><label>Дата сбора *</label><input type="date" id="rec-date"></div>
+<div><label>Культура *</label><select id="rec-culture"></select></div>
+<div><label>Сорт *</label><select id="rec-variety"></select></div>
+<div><label>Количество, кг *</label><input type="number" id="rec-kg" step="0.01" min="0.01" inputmode="decimal" placeholder="0,00"></div>
+<div><label>Участок / поле</label><input type="text" id="rec-plot" placeholder="необязательно"></div>
+<div><label>Источник веса</label><select id="rec-source"><option value="manual">Вручную</option><option value="scale">Bluetooth-весы</option></select></div>
+<div><label>Весы</label><select id="rec-scale"></select></div>
+<div><label>Комментарий</label><input type="text" id="rec-comment" placeholder="необязательно"></div>
+</div>
+<div class="row" style="margin-top:10px">
+<button class="btn" id="rec-save">Сохранить запись</button>
+<button class="btn secondary" id="rec-cancel" style="display:none">Отмена редактирования</button>
+<button class="btn secondary" id="btn-capture-form" title="Подставить вес с подключённых весов">⚖ Захватить вес</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Записи (<span id="rec-count">0</span>)</h2>
+<div class="row" style="margin-bottom:10px"><button class="btn secondary small" id="exp-records">Экспорт записей (CSV)</button></div>
+<div class="scroll"><table id="rec-table"><thead><tr><th>Дата</th><th>Культура</th><th>Сорт</th><th>Кг</th><th>Участок</th><th>Комментарий</th><th>Источник</th><th></th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section id="tab-summary">
+<div class="card">
+<h2>Итоги по текущей выборке</h2>
+<div class="grid f" id="sum-cards"></div>
+<div class="row" style="margin-top:10px"><button class="btn secondary small" id="exp-summary">Экспорт сводки (CSV)</button></div>
+</div>
+<div class="card">
+<h2>Культура → Сорт</h2>
+<div class="scroll"><table id="sum-table"><thead><tr><th>Культура</th><th>Сорт</th><th>Собрано, кг</th><th>Доля от культуры, %</th><th>Доля от общего, %</th><th>Записей</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section id="tab-catalog">
+<div class="card">
+<h2>Культуры</h2>
+<div class="row"><input type="text" id="new-culture" placeholder="Название культуры" style="flex:1;min-width:200px"><button class="btn" id="add-culture">Добавить</button></div>
+<div id="cat-cultures" style="margin-top:8px"></div>
+</div>
+<div class="card">
+<h2>Сорта</h2>
+<div class="row"><div style="flex:1;min-width:180px"><label>Культура</label><select id="cat-variety-culture"></select></div></div>
+<div class="row" style="margin-top:8px"><input type="text" id="new-variety" placeholder="Название сорта / вида" style="flex:1;min-width:200px"><button class="btn" id="add-variety">Добавить</button></div>
+<div id="cat-varieties" style="margin-top:8px"></div>
+</div>
+</section>
+
+<section id="tab-scales">
+<div class="card">
+<h2>Подключение весов</h2>
+<p class="muted" id="bt-support-note"></p>
+<div class="row">
+<button class="btn" id="btn-scan">🔍 Подключить весы</button>
+<button class="btn secondary" id="btn-reconnect">↻ Последние весы</button>
+<button class="btn secondary" id="btn-capture">⚖ Захватить вес</button>
+<button class="btn secondary" id="btn-tare">Обнулить (тара)</button>
+<button class="btn danger" id="btn-disconnect">Отключить</button>
+</div>
+<p style="margin:12px 0 4px">Статус: <b id="bt-status-text">не подключено</b></p>
+<div class="big-weight" id="cur-weight">—</div>
+<p class="muted" style="text-align:center" id="cur-unit-note">Единицы конвертируются в кг автоматически</p>
+<label class="row" style="margin-top:8px"><input type="checkbox" id="auto-fill" style="width:auto"> Автозаполнение при стабильном весе (±0,05 кг за 1–2 с)</label>
+<div id="bt-error" class="err" style="margin-top:8px"></div>
+</div>
+
+<div class="card">
+<h2>Симулятор весов (для теста без устройства)</h2>
+<div class="row"><div style="flex:1;min-width:200px"><label>Вес слайдера, кг: <b id="sim-val">5.00</b></label><input type="range" id="sim-weight" min="0" max="50" step="0.05" value="5" style="width:100%"></div></div>
+<div class="row" style="margin-top:10px">
+<button class="btn" id="sim-send">Отправить вес</button>
+<button class="btn secondary" id="sim-stream">▶ Поток (колебания)</button>
+<button class="btn danger" id="sim-error">Ошибка / отрицательный вес</button>
+<button class="btn secondary small" id="sim-stop">Стоп</button>
+</div>
+</div>
+
+<div class="card">
+<h2>Сохранённые весы</h2>
+<div id="saved-scales"></div>
+</div>
+
+<div class="card">
+<h2>Как подключаются весы</h2>
+<ul>
+<li>Поддерживается стандартный профиль <b>BLE Weight Scale</b>: сервис <code>0x181D</code>, характеристика <code>0x2A9D</code> с подпиской на уведомления, разбор флагов и единиц (кг / lb).</li>
+<li>Также поддержаны распространённые вендорские сервисы <code>0xFFF0</code> и <code>0xFFE0</code> (вес в граммах, 2 байта).</li>
+<li>В списке протоколов в коде (массив <code>PROTOCOLS</code>) легко добавить новый: указать сервис, характеристику и функцию разбора байтов.</li>
+<li>Web Bluetooth работает в Chrome/Edge на Android, Windows и Linux. На iPhone/iPad (Safari) он недоступен — там доступен ручной ввод, а для полноценной поддержки iOS нужна нативная сборка (Flutter/React Native + BLE-библиотека).</li>
+<li>Android 12+ сам запросит разрешения BLUETOOTH_SCAN / BLUETOOTH_CONNECT; на Android 11 и ниже включите геолокацию для сканирования BLE.</li>
+</ul>
+</div>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+'use strict';
+// ===== Утилиты =====
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const r2 = n => Math.round(n * 100) / 100;
+const fmt = n => (Math.round(n * 100) / 100).toFixed(2).replace('.', ',');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => new Date().toISOString().slice(0, 10);
+const num = v => parseFloat(String(v).replace(',', '.'));
+
+let toastTimer;
+function toast(msg, isErr) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.toggle('err', !!isErr);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+// ===== База данных (localStorage) =====
+const DB_KEY = 'harvest_app_v1';
+let db;
+function defaultDb() {
+  const cultures = ['Клубника', 'Малина', 'Арбуз', 'Дыня', 'Кукуруза'].map(n => ({id: uid(), name: n}));
+  const pairs = [['Клубника', ['Альба', 'Клери', 'Альбион']], ['Малина', ['Геракл', 'Гусар']], ['Арбуз', ['Кримсон', 'Лагген', 'Продюсер']], ['Дыня', ['Колхозница', 'Торпеда']], ['Кукуруза', ['Сахарная', 'Добрыня']]];
+  const varieties = [];
+  for (const [cname, list] of pairs) {
+    const c = cultures.find(x => x.name === cname);
+    list.forEach(n => varieties.push({id: uid(), cultureId: c.id, name: n}));
+  }
+  return {cultures, varieties, records: [], scales: [], settings: {autoFill: false}};
+}
+function load() { try { db = JSON.parse(localStorage.getItem(DB_KEY)); } catch (e) { db = null; } if (!db || !db.cultures) db = defaultDb(); }
+function save() { localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+const cultureById = id => db.cultures.find(c => c.id === id);
+const varietyById = id => db.varieties.find(v => v.id === id);
+
+// ===== Навигация =====
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('active', s.id === 'tab-' + b.dataset.tab));
+}));
+
+// ===== Выпадающие списки =====
+function fillCultureSelect(sel, emptyLabel, withAll) {
+  const cur = sel.value;
+  sel.innerHTML = (withAll ? '<option value="">Все культуры</option>' : '<option value="">' + emptyLabel + '</option>') +
+    db.cultures.map(c => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('');
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+function fillVarietySelect(cultureSel, varietySel, keepId) {
+  const cid = cultureSel.value;
+  const withAll = varietySel.id === 'f-variety';
+  const cur = keepId || varietySel.value;
+  varietySel.innerHTML = (withAll ? '<option value="">Все сорта</option>' : '<option value="">— выберите сорт —</option>') +
+    db.varieties.filter(v => v.cultureId === cid).map(v => '<option value="' + v.id + '">' + esc(v.name) + '</option>').join('');
+  if ([...varietySel.options].some(o => o.value === cur)) varietySel.value = cur;
+}
+function fillScaleSelect() {
+  const sel = $('#rec-scale');
+  sel.innerHTML = '<option value="">— не указаны —</option>' + db.scales.map(s => '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>').join('');
+}
+
+// ===== Записи =====
+const recFilters = {from: '', to: '', culture: '', variety: '', q: ''};
+function filteredRecords() {
+  return db.records.filter(r => {
+    if (recFilters.from && r.date < recFilters.from) return false;
+    if (recFilters.to && r.date > recFilters.to) return false;
+    if (recFilters.culture && r.cultureId !== recFilters.culture) return false;
+    if (recFilters.variety && r.varietyId !== recFilters.variety) return false;
+    if (recFilters.q) {
+      const v = varietyById(r.varietyId);
+      const hay = ((v ? v.name : '') + ' ' + (r.plot || '') + ' ' + (r.comment || '')).toLowerCase();
+      if (!hay.includes(recFilters.q.toLowerCase())) return false;
+    }
+    return true;
+  }).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}
+function renderRecords() {
+  const recs = filteredRecords();
+  $('#rec-count').textContent = recs.length;
+  $('#rec-table tbody').innerHTML = recs.map(r => {
+    const c = cultureById(r.cultureId), v = varietyById(r.varietyId);
+    return '<tr><td>' + esc(r.date) + '</td><td>' + esc(c ? c.name : '—') + '</td><td>' + esc(v ? v.name : '—') + '</td><td>' + fmt(r.kg) + '</td><td>' + esc(r.plot || '') + '</td><td>' + esc(r.comment || '') + '</td><td>' + (r.source === 'scale' ? '⚖ весы' : '✍ вручную') + '</td>' +
+      '<td><button class="btn small secondary" data-act="edit-rec" data-id="' + r.id + '">Изменить</button> <button class="btn small danger" data-act="del-rec" data-id="' + r.id + '">Удалить</button></td></tr>';
+  }).join('') || '<tr><td colspan="8" class="muted">Записей нет</td></tr>';
+}
+let editingId = null;
+function resetRecordForm() {
+  editingId = null;
+  $('#rec-form-title').textContent = 'Новая запись';
+  $('#rec-date').value = today();
+  $('#rec-kg').value = '';
+  $('#rec-plot').value = '';
+  $('#rec-comment').value = '';
+  $('#rec-source').value = 'manual';
+  $('#rec-scale').value = '';
+  $('#rec-culture').value = '';
+  fillVarietySelect($('#rec-culture'), $('#rec-variety'), null);
+  $('#rec-cancel').style.display = 'none';
+}
+function saveRecord() {
+  const kg = num($('#rec-kg').value);
+  const rec = {id: editingId || uid(), date: $('#rec-date').value, cultureId: $('#rec-culture').value, varietyId: $('#rec-variety').value, kg: kg, plot: $('#rec-plot').value.trim(), comment: $('#rec-comment').value.trim(), source: $('#rec-source').value, scaleId: $('#rec-scale').value || null};
+  if (!rec.date) return toast('Укажите дату сбора.', true);
+  if (!rec.cultureId) return toast('Выберите культуру.', true);
+  if (!rec.varietyId) return toast('Выберите сорт.', true);
+  const v = varietyById(rec.varietyId);
+  if (!v || v.cultureId !== rec.cultureId) return toast('Сорт не принадлежит выбранной культуре.', true);
+  if (!(kg > 0)) return toast('Количество кг должно быть больше 0.', true);
+  rec.kg = r2(kg);
+  if (editingId) { const i = db.records.findIndex(r => r.id === editingId); if (i > -1) db.records[i] = rec; } else db.records.push(rec);
+  save(); resetRecordForm(); renderAll(); toast('Запись сохранена.');
+}
+
+// ===== Сводка =====
+function renderSummary() {
+  const recs = filteredRecords();
+  const total = recs.reduce((s, r) => s + r.kg, 0);
+  $('#sum-cards').innerHTML = '<div class="kpi" style="grid-column:1/-1"><div class="v">' + fmt(total) + '</div><div class="t">Всего собрано, кг</div></div>' +
+    db.cultures.map(c => {
+      const kg = recs.filter(r => r.cultureId === c.id).reduce((s, r) => s + r.kg, 0);
+      return '<div class="kpi"><div class="v">' + fmt(kg) + '</div><div class="t">' + esc(c.name) + '</div></div>';
+    }).join('');
+  const rows = [];
+  let any = false;
+  db.cultures.forEach(c => {
+    const crecs = recs.filter(r => r.cultureId === c.id);
+    const ckg = crecs.reduce((s, r) => s + r.kg, 0);
+    if (ckg <= 0) return;
+    any = true;
+    db.varieties.filter(v => v.cultureId === c.id).forEach(v => {
+      const vrecs = crecs.filter(r => r.varietyId === v.id);
+      const vkg = vrecs.reduce((s, r) => s + r.kg, 0);
+      if (vkg <= 0) return;
+      rows.push('<tr><td>' + esc(c.name) + '</td><td>' + esc(v.name) + '</td><td>' + fmt(vkg) + '</td><td>' + (ckg ? fmt(vkg / ckg * 100) : '—') + '</td><td>' + (total ? fmt(vkg / total * 100) : '—') + '</td><td>' + vrecs.length + '</td></tr>');
+    });
+    rows.push('<tr class="subtotal-row"><td colspan="2">Итого ' + esc(c.name) + '</td><td>' + fmt(ckg) + '</td><td>100</td><td>' + (total ? fmt(ckg / total * 100) : '—') + '</td><td>' + crecs.length + '</td></tr>');
+  });
+  if (!any) rows.push('<tr><td colspan="6" class="muted">Нет данных в текущей выборке</td></tr>');
+  rows.push('<tr class="total-row"><td colspan="2">Общий итог</td><td>' + fmt(total) + '</td><td></td><td>100</td><td>' + recs.length + '</td></tr>');
+  $('#sum-table tbody').innerHTML = rows.join('');
+}
+
+// ===== Справочники =====
+function renderCatalog() {
+  const cl = $('#cat-cultures');
+  cl.innerHTML = '';
+  db.cultures.forEach(c => cl.insertAdjacentHTML('beforeend', '<div class="list-item"><span>' + esc(c.name) + '</span><button class="btn small secondary" data-act="edit-cul" data-id="' + c.id + '">✎</button><button class="btn small danger" data-act="del-cul" data-id="' + c.id + '">✕</button></div>'));
+  const cid = $('#cat-variety-culture').value;
+  const vl = $('#cat-varieties');
+  vl.innerHTML = '';
+  db.varieties.filter(v => v.cultureId === cid).forEach(v => vl.insertAdjacentHTML('beforeend', '<div class="list-item"><span>' + esc(v.name) + '</span><button class="btn small secondary" data-act="edit-var" data-id="' + v.id + '">✎</button><button class="btn small danger" data-act="del-var" data-id="' + v.id + '">✕</button></div>'));
+  if (!cid || !db.varieties.some(v => v.cultureId === cid)) vl.innerHTML = '<div class="muted">Выберите культуру или добавьте первый сорт.</div>';
+}
+
+// ===== Протоколы весов =====
+// Новый протокол добавляется сюда: {id, name, services, charIds, parse(dataView) -> {kg} | {error:true} | null}
+const PROTOCOLS = [
+  {
+    id: 'wss', name: 'Стандартный Weight Scale (0x181D)', services: [0x181D], charIds: [0x2A9D],
+    parse(dv) {
+      if (dv.byteLength < 3) return null;
+      const flags = dv.getUint8(0);
+      const raw = dv.getUint16(1, true);
+      if (raw >= 0x8000) return {error: true};
+      const kg = (flags & 1) ? raw * 0.01 * 0.45359237 : raw * 0.005; // imperial: 0.01 lb, SI: 0.005 kg
+      return {kg: kg, unit: (flags & 1) ? 'lb' : 'кг'};
+    }
+  },
+  {
+    id: 'fff0', name: 'Вендорский 0xFFF0 (граммы, 2 байта)', services: [0xFFF0], charIds: [0xFFF4, 0xFFF1, 0xFFF2],
+    parse(dv) {
+      for (let off = 0; off + 2 <= dv.byteLength && off < 4; off++) {
+        const g = dv.getInt16(off, true);
+        if (g >= 0 && g < 300000 && g !== 0) return {kg: g / 1000, unit: 'г'};
+        if (g < 0) return {kg: g / 1000};
+      }
+      return null;
+    }
+  },
+  {
+    id: 'ffe0', name: 'Вендорский 0xFFE0 (граммы, 2 байта)', services: [0xFFE0], charIds: [0xFFE1],
+    parse(dv) {
+      for (let off = 0; off + 2 <= dv.byteLength && off < 4; off++) {
+        const g = dv.getInt16(off, true);
+        if (g >= 0 && g < 300000 && g !== 0) return {kg: g / 1000, unit: 'г'};
+        if (g < 0) return {kg: g / 1000};
+      }
+      return null;
+    }
+  }
+];
+
+// ===== Bluetooth =====
+const bt = {state: 'off', device: null, characteristic: null, protocol: null, readings: [], lastAuto: null, tare: 0};
+const STATUS_TEXT = {off: 'не подключено', search: 'поиск устройств…', connecting: 'подключение…', on: 'подключено', error: 'ошибка'};
+function setBtStatus(state, extra) {
+  bt.state = state;
+  $('#bt-status-text').textContent = STATUS_TEXT[state] + (extra ? ' — ' + extra : '');
+  const b = $('#bt-badge');
+  b.textContent = state === 'on' ? 'Bluetooth: подключено' : (state === 'error' ? 'Bluetooth: ошибка' : 'Bluetooth: не подключено');
+  b.classList.toggle('on', state === 'on');
+}
+function handleBtError(err) {
+  const msg = err && err.message ? err.message : String(err);
+  let human;
+  if (err && err.name === 'NotFoundError') human = 'Устройство не выбрано или не найдено. Проверьте, что весы включены и находятся в режиме сопряжения.';
+  else if (err && err.name === 'SecurityError') human = 'Доступ к Bluetooth запрещён. Проверьте разрешения браузера и системы.';
+  else if (msg.includes('protocol') || msg.includes('характерист')) human = msg;
+  else human = 'Ошибка Bluetooth: ' + msg;
+  $('#bt-error').textContent = human;
+  setBtStatus('error');
+  toast(human, true);
+}
+async function connectDevice(device) {
+  setBtStatus('connecting');
+  $('#bt-error').textContent = '';
+  device.addEventListener('gattserverdisconnected', onDisconnected);
+  const server = await device.gatt.connect();
+  let found = null;
+  for (const p of PROTOCOLS) {
+    for (const s of p.services) {
+      let svc;
+      try { svc = await server.getPrimaryService(s); } catch (e) { continue; }
+      for (const c of (p.charIds || [0x2A9D])) {
+        try {
+          const chr = await svc.getCharacteristic(c);
+          await chr.startNotifications();
+          chr.addEventListener('characteristicvaluechanged', e => handleWeight(e.target.value));
+          found = {proto: p, chr: chr};
+          break;
+        } catch (e) {}
+      }
+      if (found) break;
+    }
+    if (found) break;
+  }
+  if (!found) { try { device.gatt.disconnect(); } catch (e) {} throw new Error('Совместимая характеристика весов не найдена — протокол этого устройства пока не поддержан.'); }
+  bt.device = device; bt.characteristic = found.chr; bt.protocol = found.proto; bt.tare = 0; bt.readings = []; bt.lastAuto = null;
+  setBtStatus('on', (device.name || 'без имени') + ', протокол: ' + found.proto.name);
+  saveScale(device, found.proto);
+  toast('Весы подключены.');
+}
+async function scanConnect() {
+  if (!('bluetooth' in navigator)) {
+    $('#bt-error').textContent = 'Этот браузер не поддерживает Web Bluetooth (нужен Chrome/Edge на Android, Windows или Linux). iOS/Safari не поддерживается — используйте ручной ввод веса или симулятор.';
+    setBtStatus('error');
+    return;
+  }
+  try {
+    setBtStatus('search');
+    const device = await navigator.bluetooth.requestDevice({acceptAllDevices: true, optionalServices: [0x181D, 0xFFF0, 0xFFE0, 'battery_service']});
+    await connectDevice(device);
+  } catch (err) { handleBtError(err); }
+}
+async function reconnectLast() {
+  if (!('bluetooth' in navigator)) { handleBtError({name: 'NotFoundError'}); return; }
+  if (!navigator.bluetooth.getDevices) { toast('Этот браузер не умеет повторное подключение к сохранённым весам (нужен Chrome 118+). Выберите устройство заново через «Подключить весы».', true); return; }
+  try {
+    const devices = await navigator.bluetooth.getDevices();
+    const target = db.scales[0];
+    const dev = target && devices.find(d => d.id === target.deviceId);
+    if (!dev) { toast('Сохранённые весы не найдены среди разрешённых устройств. Подключите их заново.', true); return; }
+    setBtStatus('search');
+    await connectDevice(dev);
+  } catch (err) { handleBtError(err); }
+}
+function onDisconnected() {
+  setBtStatus('off', 'соединение потеряно — доступен ручной ввод');
+  toast('Соединение с весами потеряно. Можно продолжить ручной ввод.', true);
+}
+function disconnectScale() {
+  if (bt.device) { try { bt.device.gatt.disconnect(); } catch (e) {} }
+  bt.device = null; bt.characteristic = null; bt.protocol = null; bt.tare = 0; bt.readings = [];
+  setBtStatus('off');
+  $('#cur-weight').textContent = '—';
+}
+function saveScale(device, proto) {
+  let s = db.scales.find(x => x.deviceId === device.id);
+  if (!s) { s = {id: uid(), name: device.name || 'Весы ' + (db.scales.length + 1), deviceId: device.id, protocol: proto.id, lastConnected: new Date().toISOString()}; db.scales.push(s); }
+  else { s.lastConnected = new Date().toISOString(); s.protocol = proto.id; if (device.name) s.name = device.name; }
+  save(); fillScaleSelect(); renderSavedScales();
+}
+function renderSavedScales() {
+  $('#saved-scales').innerHTML = db.scales.map(s => '<div class="list-item"><span><b>' + esc(s.name) + '</b> <span class="muted">· протокол: ' + esc(s.protocol) + ' · ' + new Date(s.lastConnected).toLocaleString('ru-RU') + '</span></span><button class="btn small danger" data-act="del-scale" data-id="' + s.id + '">Забыть</button></div>').join('') || '<div class="muted">Пока не подключали ни одних весов.</div>';
+}
+function setCurWeight(kg, isError) {
+  const el = $('#cur-weight');
+  if (isError) { el.textContent = 'ошибка'; el.classList.add('err'); return; }
+  el.classList.remove('err');
+  el.textContent = kg == null ? '—' : fmt(kg) + ' кг';
+}
+function handleWeight(dv) {
+  if (!bt.protocol) return;
+  let res;
+  try { res = bt.protocol.parse(dv); } catch (e) { res = null; }
+  if (!res || res.error || res.kg == null || res.kg < 0) {
+    setCurWeight(res && res.kg < 0 ? res.kg : null, true);
+    toast('Весы сообщают об ошибке или отрицательном весе — значение не подставлено.', true);
+    return;
+  }
+  const kg = r2(Math.max(0, res.kg - bt.tare));
+  setCurWeight(kg, false);
+  $('#cur-unit-note').textContent = 'Единица источника: ' + (res.unit || 'кг') + ' → конвертировано в кг';
+  const now = Date.now();
+  bt.readings.push({t: now, kg: kg});
+  while (bt.readings.length && now - bt.readings[0].t > 2000) bt.readings.shift();
+  const vals = bt.readings.map(r => r.kg);
+  const span = now - bt.readings[0].t;
+  const stable = vals.length >= 3 && span >= 900 && (Math.max(...vals) - Math.min(...vals)) <= 0.05;
+  if (stable && bt.autoFill && (bt.lastAuto == null || Math.abs(kg - bt.lastAuto) > 0.05)) {
+    bt.lastAuto = kg;
+    fillWeight(kg, 'Автозаполнение: стабильный вес ' + fmt(kg) + ' кг');
+  }
+}
+function fillWeight(kg, msg) {
+  $('#rec-kg').value = String(kg).replace('.', ',');
+  $('#rec-source').value = 'scale';
+  const saved = db.scales.find(s => bt.device && s.deviceId === bt.device.id);
+  if (saved) $('#rec-scale').value = saved.name;
+  if (msg) toast(msg);
+}
+
+// ===== Симулятор =====
+let simTimer = null;
+function simDv(kg) {
+  const buf = new ArrayBuffer(3);
+  const dv = new DataView(buf);
+  dv.setUint8(0, 0);
+  dv.setUint16(1, Math.round(Math.abs(kg) / 0.005) | (kg < 0 ? 0x8000 : 0), true);
+  return dv;
+}
+function simSend(kg) { if (!bt.protocol) { bt.protocol = PROTOCOLS[0]; setBtStatus('on', 'симулятор'); } handleWeight(simDv(kg)); }
+
+// ===== Экспорт CSV =====
+function downloadCsv(name, rows) {
+  const csv = '\ufeff' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ===== Действия (делегирование) =====
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  const id = t.dataset.id;
+  if (t.dataset.act === 'edit-rec') {
+    const r = db.records.find(x => x.id === id);
+    if (!r) return;
+    editingId = r.id;
+    $('#rec-form-title').textContent = 'Редактирование записи';
+    $('#rec-date').value = r.date;
+    $('#rec-culture').value = r.cultureId;
+    fillVarietySelect($('#rec-culture'), $('#rec-variety'), r.varietyId);
+    $('#rec-kg').value = String(r.kg).replace('.', ',');
+    $('#rec-plot').value = r.plot || '';
+    $('#rec-comment').value = r.comment || '';
+    $('#rec-source').value = r.source || 'manual';
+    $('#rec-scale').value = r.scaleId || '';
+    $('#rec-cancel').style.display = '';
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+  if (t.dataset.act === 'del-rec') {
+    if (confirm('Удалить эту запись урожая?')) {
+      db.records = db.records.filter(x => x.id !== id);
+      save(); renderAll(); toast('Запись удалена.');
+    }
+  }
+  if (t.dataset.act === 'edit-cul') {
+    const c = cultureById(id);
+    const name = prompt('Название культуры:', c.name);
+    if (name && name.trim()) { c.name = name.trim(); save(); renderAll(); }
+  }
+  if (t.dataset.act === 'del-cul') {
+    const cnt = db.records.filter(r => r.cultureId === id).length;
+    if (confirm('Удалить культуру вместе с её сортами?' + (cnt ? ' Также будут удалены ' + cnt + ' записей урожая этой культуры.' : ''))) {
+      const vids = db.varieties.filter(v => v.cultureId === id).map(v => v.id);
+      db.records = db.records.filter(r => r.cultureId !== id);
+      db.varieties = db.varieties.filter(v => v.cultureId !== id);
+      db.cultures = db.cultures.filter(c => c.id !== id);
+      save(); renderAll(); toast('Культура удалена.');
+    }
+  }
+  if (t.dataset.act === 'edit-var') {
+    const v = varietyById(id);
+    const name = prompt('Название сорта:', v.name);
+    if (name && name.trim()) { v.name = name.trim(); save(); renderAll(); }
+  }
+  if (t.dataset.act === 'del-var') {
+    const cnt = db.records.filter(r => r.varietyId === id).length;
+    if (confirm('Удалить сорт?' + (cnt ? ' Также будут удалены ' + cnt + ' записей этого сорта.' : ''))) {
+      db.records = db.records.filter(r => r.varietyId !== id);
+      db.varieties = db.varieties.filter(v => v.id !== id);
+      save(); renderAll(); toast('Сорт удалён.');
+    }
+  }
+  if (t.dataset.act === 'del-scale') {
+    db.scales = db.scales.filter(s => s.id !== id);
+    save(); fillScaleSelect(); renderSavedScales();
+  }
+});
+
+// ===== Остальные обработчики =====
+['#f-from', '#f-to', '#f-q'].forEach(sel => $(sel).addEventListener('input', () => { renderRecords(); renderSummary(); }));
+$('#f-culture').addEventListener('change', () => { recFilters.culture = $('#f-culture').value; recFilters.variety = ''; fillVarietySelect($('#f-culture'), $('#f-variety'), ''); renderRecords(); renderSummary(); });
+$('#f-variety').addEventListener('change', () => { recFilters.variety = $('#f-variety').value; renderRecords(); renderSummary(); });
+$('#f-reset').addEventListener('click', () => {
+  recFilters.from = recFilters.to = recFilters.culture = recFilters.variety = recFilters.q = '';
+  $('#f-from').value = $('#f-to').value = $('#f-q').value = '';
+  fillCultureSelect($('#f-culture'), '', true);
+  fillVarietySelect($('#f-culture'), $('#f-variety'), '');
+  renderRecords(); renderSummary();
+});
+$('#rec-culture').addEventListener('change', () => fillVarietySelect($('#rec-culture'), $('#rec-variety'), null));
+$('#rec-save').addEventListener('click', saveRecord);
+$('#rec-cancel').addEventListener('click', resetRecordForm);
+$('#cat-variety-culture').addEventListener('change', renderCatalog);
+$('#add-culture').addEventListener('click', () => {
+  const name = $('#new-culture').value.trim();
+  if (!name) return toast('Введите название культуры.', true);
+  if (db.cultures.some(c => c.name.toLowerCase() === name.toLowerCase())) return toast('Такая культура уже есть.', true);
+  db.cultures.push({id: uid(), name: name});
+  $('#new-culture').value = '';
+  save(); renderAll(); toast('Культура добавлена.');
+});
+$('#add-variety').addEventListener('click', () => {
+  const cid = $('#cat-variety-culture').value;
+  const name = $('#new-variety').value.trim();
+  if (!cid) return toast('Сначала выберите культуру.', true);
+  if (!name) return toast('Введите название сорта.', true);
+  if (db.varieties.some(v => v.cultureId === cid && v.name.toLowerCase() === name.toLowerCase())) return toast('Такой сорт уже есть у этой культуры.', true);
+  db.varieties.push({id: uid(), cultureId: cid, name: name});
+  $('#new-variety').value = '';
+  save(); renderAll(); toast('Сорт добавлен.');
+});
+$('#btn-scan').addEventListener('click', scanConnect);
+$('#btn-reconnect').addEventListener('click', reconnectLast);
+$('#btn-disconnect').addEventListener('click', disconnectScale);
+$('#btn-tare').addEventListener('click', () => {
+  const w = parseFloat($('#cur-weight').textContent.replace(',', '.').replace(' кг', ''));
+  if (isNaN(w) || w <= 0) return toast('Нечего обнулять — текущий вес нулевой или неизвестен.', true);
+  bt.tare = r2(bt.tare + w);
+  toast('Тара установлена: обнулено ' + fmt(w) + ' кг.');
+  setCurWeight(0, false);
+});
+$('#auto-fill').addEventListener('change', e => { bt.autoFill = e.target.checked; db.settings.autoFill = e.target.checked; save(); });
+$('#sim-weight').addEventListener('input', () => { $('#sim-val').textContent = Number($('#sim-weight').value).toFixed(2); });
+$('#sim-send').addEventListener('click', () => simSend(parseFloat($('#sim-weight').value)));
+$('#sim-error').addEventListener('click', () => simSend(-2.5));
+$('#sim-stream').addEventListener('click', () => {
+  if (simTimer) return toast('Поток уже запущен.');
+  toast('Симулятор шлёт вес каждые 300 мс с колебаниями ±30 г. Стабильный вес подставится сам, если включено автозаполнение.');
+  simTimer = setInterval(() => {
+    const base = parseFloat($('#sim-weight').value);
+    simSend(base + (Math.random() - 0.5) * 0.06);
+  }, 300);
+});
+$('#sim-stop').addEventListener('click', () => { clearInterval(simTimer); simTimer = null; toast('Поток симулятора остановлен.'); });
+$('#btn-capture').addEventListener('click', () => {
+  const t = $('#cur-weight').textContent;
+  const w = parseFloat(t.replace(',', '.').replace(' кг', ''));
+  if (bt.state !== 'on' || isNaN(w)) return toast('Нет текущего веса. Подключите весы или включите симулятор.', true);
+  fillWeight(w, 'Захвачен вес: ' + fmt(w) + ' кг — подставлен в форму записи.');
+});
+$('#btn-capture-form').addEventListener('click', () => $('#btn-capture').click());
+$('#exp-records').addEventListener('click', () => {
+  const rows = [['Дата', 'Культура', 'Сорт', 'Кг', 'Участок', 'Комментарий', 'Источник']].concat(filteredRecords().map(r => [r.date, cultureById(r.cultureId) ? cultureById(r.cultureId).name : '', varietyById(r.varietyId) ? varietyById(r.varietyId).name : '', r.kg, r.plot || '', r.comment || '', r.source === 'scale' ? 'Bluetooth-весы' : 'Вручную']));
+  downloadCsv('urozhai-zapisi.csv', rows);
+});
+$('#exp-summary').addEventListener('click', () => {
+  const recs = filteredRecords();
+  const total = recs.reduce((s, r) => s + r.kg, 0);
+  const rows = [['Культура', 'Сорт', 'Собрано кг', 'Доля от культуры %', 'Доля от общего %', 'Записей']];
+  db.cultures.forEach(c => {
+    const crecs = recs.filter(r => r.cultureId === c.id);
+    const ckg = crecs.reduce((s, r) => s + r.kg, 0);
+    if (ckg <= 0) return;
+    db.varieties.filter(v => v.cultureId === c.id).forEach(v => {
+      const vrecs = crecs.filter(r => r.varietyId === v.id);
+      const vkg = vrecs.reduce((s, r) => s + r.kg, 0);
+      if (vkg <= 0) return;
+      rows.push([c.name, v.name, vkg, Math.round(vkg / ckg * 10000) / 100, Math.round(vkg / total * 10000) / 100, vrecs.length]);
+    });
+    rows.push(['Итого ' + c.name, '', ckg, 100, Math.round(ckg / total * 10000) / 100, crecs.length]);
+  });
+  rows.push(['Общий итог', '', total, '', 100, recs.length]);
+  downloadCsv('urozhai-svodka.csv', rows);
+});
+
+// ===== Инициализация =====
+function renderAll() {
+  fillCultureSelect($('#rec-culture'), '— выберите культуру —', false);
+  fillCultureSelect($('#f-culture'), '', true);
+  fillCultureSelect($('#cat-variety-culture'), '— выберите культуру —', false);
+  fillVarietySelect($('#rec-culture'), $('#rec-variety'), null);
+  fillVarietySelect($('#f-culture'), $('#f-variety'), '');
+  fillScaleSelect();
+  renderRecords(); renderSummary(); renderCatalog(); renderSavedScales();
+}
+load();
+$('#auto-fill').checked = !!db.settings.autoFill;
+bt.autoFill = !!db.settings.autoFill;
+resetRecordForm();
+renderAll();
+if (!('bluetooth' in navigator)) {
+  $('#bt-support-note').innerHTML = '⚠ Этот браузер не поддерживает Web Bluetooth. Нужен Chrome/Edge на Android, Windows или Linux. На iOS доступен только ручной ввод и симулятор.';
+} else {
+  $('#bt-support-note').textContent = 'Bluetooth доступен. Поиск запускается только по нажатию кнопки — так требует браузер. Если весы не находятся, включите на них режим передачи/сопряжения.';
+}
+setBtStatus('off');
+</script>
+</body>
+</html>
