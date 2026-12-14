@@ -3,681 +3,620 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#2e7d32">
 <title>Учёт урожая по сортам</title>
 <style>
-:root{--bg:#f4f6f4;--card:#fff;--green:#2e7d32;--green-l:#e8f5e9;--text:#263238;--muted:#78909c;--border:#e0e4e0;--red:#c62828;--blue:#1565c0}
+:root{ --green:#2e7d32; --green-l:#e8f5e9; --border:#dfe5df; --red:#c62828; --blue:#1565c0; }
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
-header{background:var(--green);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px}
-header h1{font-size:1.15rem;margin:0;flex:1}
-.badge{padding:4px 10px;border-radius:999px;font-size:.78rem;background:rgba(255,255,255,.2)}
-nav{display:flex;gap:6px;padding:10px 16px;background:var(--green-l);border-bottom:1px solid var(--border);overflow-x:auto}
-nav button{background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px 14px;font-size:.95rem;cursor:pointer;white-space:nowrap}
-nav button.active{background:var(--green);color:#fff;border-color:var(--green)}
-main{max-width:860px;margin:0 auto;padding:16px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px}
-.card h2{margin:0 0 12px;font-size:1.05rem}
-.card h3{margin:14px 0 8px;font-size:.98rem}
-label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
-input,select{width:100%;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:1rem;background:#fff;color:var(--text)}
-input:focus,select:focus{outline:2px solid var(--green);outline-offset:0}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+body{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;margin:0;background:#f4f7f4;color:#222}
+header{background:var(--green);color:#fff;padding:12px 16px}
+header h1{margin:0 0 10px;font-size:20px}
+header .ver{font-size:12px;opacity:.8;font-weight:normal}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:rgba(255,255,255,.15);color:#fff;border:none;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+nav button.active{background:#fff;color:var(--green);font-weight:600}
+main{max-width:900px;margin:0 auto;padding:14px}
+section.tab{display:none;background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+section.tab.active{display:block}
+h2{margin:0 0 12px;font-size:18px;color:var(--green)}
+h3{margin:18px 0 8px;font-size:15px}
+label{display:block;font-size:13px;color:#555;margin:8px 0 3px}
+input[type=text],input[type=number],input[type=date],select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#fff}
+button.act{background:var(--green);color:#fff;border:none;padding:9px 16px;border-radius:8px;cursor:pointer;font-size:14px;margin-top:10px}
+button.ghost{background:#fff;color:var(--green);border:1px solid var(--green)}
+button.small{padding:5px 10px;font-size:13px;margin-top:0}
+button.danger{background:#fff;color:var(--red);border:1px solid var(--red)}
+button.icon{padding:4px 9px;font-size:13px;margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap}
 .row>div{flex:1;min-width:140px}
-.btn{background:var(--green);color:#fff;border:none;border-radius:10px;padding:11px 16px;font-size:.95rem;cursor:pointer}
-.btn.blue{background:var(--blue)}
-.btn.gray{background:#eceff1;color:var(--text);border:1px solid var(--border)}
-.btn.red{background:var(--red)}
-.btn.small{padding:5px 10px;font-size:.82rem;border-radius:8px}
-table{width:100%;border-collapse:collapse;font-size:.92rem}
-th,td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
-th{color:var(--muted);font-weight:600;font-size:.82rem}
-.num{text-align:right;white-space:nowrap}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--green-l);border:1px solid #c8e6c9;border-radius:999px;padding:4px 10px;margin:3px 4px 3px 0;font-size:.88rem}
-.chip button{background:none;border:none;cursor:pointer;font-size:.9rem;padding:0 2px;color:var(--muted)}
-.muted{color:var(--muted);font-size:.85rem}
-.big{font-size:1.6rem;font-weight:700}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:600px){.grid2{grid-template-columns:1fr}}
-.total-card{background:var(--green);color:#fff;border-radius:14px;padding:16px;margin-bottom:16px;display:flex;gap:24px;flex-wrap:wrap}
-.total-card .lbl{font-size:.8rem;opacity:.85}
-.var-list{line-height:2}
-.chip .qrbtn{background:#fff;border:1px solid var(--border);border-radius:6px;padding:1px 7px;font-size:.78rem;cursor:pointer;color:var(--green)}
-/* модальные окна: ВСЕГДА скрыты по умолчанию */
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+th,td{border-bottom:1px solid var(--border);padding:7px 8px;text-align:left;vertical-align:top}
+th{background:var(--green-l);color:#2b5d2f;font-size:13px}
+td.num{text-align:right;white-space:nowrap}
+td.actions{white-space:nowrap;text-align:right}
+td.note{color:#555;font-style:italic}
+.muted{color:#777;font-size:13px}
+.hidden{display:none!important}
+.chip{display:inline-flex;align-items:center;gap:5px;background:var(--green-l);border:1px solid var(--border);border-radius:20px;padding:3px 10px;margin:3px 4px 3px 0;font-size:13px}
+.chip button{background:none;border:none;cursor:pointer;color:#888;padding:0;font-size:13px}
+.card{border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px}
+.filterbar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;background:#f6f9f6;border:1px solid var(--border);border-radius:10px;padding:10px}
+.filterbar>div{flex:1;min-width:150px}
+.statline{font-size:13px;color:#444;margin-top:8px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal.open{display:flex}
-.mbox{background:#fff;border-radius:14px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:18px}
-.mbox h2{margin:0 0 12px;font-size:1.05rem}
-video{width:100%;border-radius:10px;background:#000;min-height:220px}
-.qrimg{display:block;margin:8px auto}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#263238;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;display:none;z-index:99;max-width:90vw}
-/* печать */
-.print-area{display:none}
-@media print{
-  body *{visibility:hidden}
-  #printArea,#printArea *{visibility:visible}
-  #printArea{display:block!important;position:absolute;left:0;top:0;width:100%}
-  .label-cell{width:92mm;height:36mm;border:1px dashed #999;display:flex;align-items:center;gap:4mm;padding:2mm;page-break-inside:avoid}
-  .label-cell img{width:28mm;height:28mm}
-  .label-cell .lt{font-size:11pt;line-height:1.25}
-  .label-cell .lt b{display:block;font-size:12pt}
-}
+.modal .box{background:#fff;border-radius:12px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
+video{width:100%;border-radius:8px;background:#000}
+.status{font-size:13px;padding:8px 10px;background:#f2f6f2;border-radius:8px;margin:8px 0}
 </style>
 </head>
 <body>
 <header>
-  <h1>🌿 Учёт урожая по сортам</h1>
-  <span class="badge" id="verBadge">v5</span>
+  <h1>🌿 Учёт урожая по сортам <span class="ver">v7</span></h1>
+  <nav>
+    <button data-tab="records" class="active">Записи</button>
+    <button data-tab="summary">Сводка</button>
+    <button data-tab="dict">Справочники</button>
+    <button data-tab="scales">Весы</button>
+  </nav>
 </header>
-<nav>
-  <button class="active" data-tab="entries">Записи</button>
-  <button data-tab="summary">Сводка</button>
-  <button data-tab="refs">Справочники</button>
-  <button data-tab="scales">Весы</button>
-</nav>
-
 <main>
+
 <!-- ЗАПИСИ -->
-<section id="tab-entries">
-  <div class="card">
-    <h2>Новая запись</h2>
-    <div class="row">
-      <div><label>Дата</label><input type="date" id="fDate"></div>
-      <div><label>Культура</label><select id="fCulture"></select></div>
-      <div><label>Сорт</label><select id="fVariety"></select><button type="button" class="btn blue small" id="btnScan" style="margin-top:6px">📷 QR-скан</button></div>
+<section id="tab-records" class="tab active">
+  <h2 id="formTitle">Новая запись</h2>
+  <div class="row">
+    <div><label>Дата</label><input type="date" id="f_date"></div>
+    <div><label>Культура</label><select id="f_culture"></select></div>
+    <div>
+      <label>Сорт</label>
+      <div class="row" style="flex-wrap:nowrap">
+        <select id="f_sort" style="flex:1"></select>
+        <button class="act ghost small" id="btnScanOpen" style="margin-top:0">📷 QR</button>
+      </div>
     </div>
-    <div class="row">
-      <div><label>Вес, кг</label><input type="number" id="fWeight" step="0.01" min="0" inputmode="decimal"></div>
-      <div style="flex:0;display:flex;align-items:flex-end"><button type="button" class="btn gray" id="btnGrab">⚖ Взять с весов</button></div>
-    </div>
-    <button class="btn" id="btnSaveRec">Сохранить запись</button>
   </div>
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2 style="margin:0">Журнал</h2>
-      <button class="btn gray small" id="btnCsvRec">Экспорт CSV</button>
+  <div class="row">
+    <div><label>Вес, кг</label>
+      <div class="row" style="flex-wrap:nowrap">
+        <input type="number" step="0.01" min="0" id="f_weight" style="flex:1">
+        <button class="act ghost small" id="btnTakeWeight" style="margin-top:0">⚖ С весов</button>
+      </div>
     </div>
-    <div id="journal" style="margin-top:10px"></div>
+    <div><label>Примечание</label><input type="text" id="f_note" maxlength="200" placeholder="напр.: грядка №3, теплица"></div>
   </div>
+  <div class="row" style="align-items:center">
+    <button class="act" id="btnSave">Сохранить запись</button>
+    <button class="act ghost hidden" id="btnCancelEdit" style="margin-top:10px">Отменить правку</button>
+  </div>
+
+  <h3>Журнал</h3>
+  <div class="filterbar">
+    <div><label>Культура</label><select id="flt_culture"></select></div>
+    <div><label>Примечание содержит</label><input type="text" id="flt_note" placeholder="напр.: теплица"></div>
+    <div style="flex:0 0 auto"><button class="act ghost small" id="btnFltReset" style="margin-top:0">Сбросить</button></div>
+  </div>
+  <div class="statline" id="fltStat"></div>
+  <button class="act ghost small" id="btnCsv">Экспорт CSV (с учётом фильтра)</button>
+  <table id="journal"><thead>
+    <tr><th>Дата</th><th>Культура</th><th>Сорт</th><th class="num">Вес, кг</th><th>Примечание</th><th></th></tr>
+  </thead><tbody></tbody></table>
 </section>
 
 <!-- СВОДКА -->
-<section id="tab-summary" style="display:none">
-  <div class="total-card" id="grandTotal"></div>
-  <button class="btn gray small" id="btnCsvSum" style="margin-bottom:14px">Экспорт CSV</button>
-  <div id="summaryCards"></div>
+<section id="tab-summary" class="tab">
+  <h2>Сводка</h2>
+  <div class="statline" id="sumTotal"></div>
+  <table id="sumTable"><thead>
+    <tr><th>Культура</th><th>Сорт</th><th class="num">Записей</th><th class="num">Всего, кг</th></tr>
+  </thead><tbody></tbody></table>
 </section>
 
 <!-- СПРАВОЧНИКИ -->
-<section id="tab-refs" style="display:none">
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <h2 style="margin:0">Культуры и сорта</h2>
-      <button class="btn gray small" id="btnPrintAll">🖨 Печать всех QR (лист А4)</button>
-    </div>
-    <div class="row" style="margin-top:12px">
-      <div><label>Новая культура</label><input id="newCulture" placeholder="Например: Крыжовник"></div>
-      <div style="flex:0;display:flex;align-items:flex-end"><button class="btn small" id="btnAddCulture">Добавить</button></div>
-    </div>
-    <div id="cultList"></div>
+<section id="tab-dict" class="tab">
+  <h2>Культуры и сорта</h2>
+  <div class="row">
+    <div><label>Новая культура</label><input type="text" id="newCulture" placeholder="напр.: Клубника"></div>
+    <div style="flex:0 0 auto;align-self:flex-end"><button class="act" id="btnAddCulture">Добавить</button></div>
   </div>
+  <div id="dictList"></div>
+  <button class="act ghost" id="btnPrintAllQr">🖨 Печать всех QR (лист А4)</button>
+
+  <h3>Резервное копирование</h3>
   <div class="card">
-    <h2>Резервное копирование</h2>
-    <p class="muted">Экспорт сохраняет всё: культуры, сорта, цены, записи. Импорт можно выполнить со слиянием (добавить к текущим данным, без дублей) или с полной заменой.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn" id="btnExport">⬇ Экспорт всех данных</button>
-      <label class="btn blue" style="cursor:pointer">⬆ Импорт данных<input type="file" id="fileImport" accept=".json,application/json" style="display:none"></label>
-    </div>
+    <p class="muted">Экспорт сохраняет всё: культуры, сорта, цены, примечания и записи. Импорт можно выполнить со слиянием (добавить к текущим данным, без дублей) или с полной заменой.</p>
+    <button class="act" id="btnExportAll">⬇ Экспорт всех данных</button>
+    <button class="act ghost" id="btnImportOpen">⬆ Импорт данных</button>
+    <input type="file" id="importFile" accept=".json" class="hidden">
   </div>
 </section>
 
 <!-- ВЕСЫ -->
-<section id="tab-scales" style="display:none">
+<section id="tab-scales" class="tab">
+  <h2>Bluetooth-весы</h2>
   <div class="card">
-    <h2>Bluetooth-весы</h2>
     <p class="muted">Работает в Chrome на Android и на компьютере. Включите весы и нажмите «Найти весы». Если весы не подключились — вводите вес вручную, приложение работает и без них.</p>
-    <p>Статус: <b id="btStatus">не подключено</b>. Последний вес: <b id="btWeight">—</b></p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn" id="btnBt">Найти весы</button>
-      <button class="btn red small" id="btnBtOff" style="display:none">Отключить</button>
-    </div>
-    <h3>Автозаполнение</h3>
-    <label style="display:flex;align-items:center;gap:8px;font-size:.95rem;color:var(--text)"><input type="checkbox" id="autoFill" style="width:auto"> Подставлять вес в форму автоматически</label>
-    <h3>Симулятор весов (для тренировки)</h3>
-    <input type="range" id="simRange" min="0" max="20" step="0.05" value="0" style="width:100%">
-    <p class="muted">Двигайте ползунок — это «вес на платформе». Кнопка «Взять с весов» в форме записи подставит его.</p>
+    <div class="status" id="btStatus">Статус: не подключено. Последний вес: —</div>
+    <button class="act" id="btnBtFind">Найти весы</button>
+    <button class="act ghost" id="btnBtOff">Отключить</button>
+  </div>
+  <h3>Автозаполнение</h3>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="autoWeight" style="width:auto"> Подставлять вес в форму автоматически</label>
+  <h3>Симулятор весов (для тренировки)</h3>
+  <div class="card">
+    <p class="muted">Двигайте ползунок — это «вес на платформе». Кнопка «С весов» в форме записи подставит его, если весы не подключены.</p>
+    <input type="range" id="simRange" min="0" max="50" step="0.1" value="0" style="width:100%">
+    <div class="statline">Симулированный вес: <b id="simVal">0.0</b> кг</div>
   </div>
 </section>
 </main>
 
-<!-- МОДАЛКА: QR одного сорта -->
-<div class="modal" id="mQr">
-  <div class="mbox">
-    <h2 id="qrTitle">QR-код</h2>
-    <img class="qrimg" id="qrImg" width="200" height="200" alt="QR-код">
-    <p class="muted">Код внутри: <code id="qrPayload"></code></p>
-    <p class="muted">Для генерации картинки нужен интернет. Если код нужен офлайн — перепишите текст вручную на этикетку.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button class="btn small" id="btnPrintOne">🖨 Печать</button>
-      <button class="btn gray small" id="btnQrClose">Закрыть</button>
-    </div>
-  </div>
-</div>
+<!-- МОДАЛКА QR -->
+<div class="modal" id="qrModal"><div class="box">
+  <h3>QR-код</h3>
+  <div id="qrImgWrap" style="text-align:center"></div>
+  <p class="muted">Код внутри: <code id="qrCodeText"></code></p>
+  <p class="muted">Для генерации картинки нужен интернет. Если код нужен офлайн — перепишите текст вручную на этикетку.</p>
+  <button class="act" id="btnQrPrint">🖨 Печать</button>
+  <button class="act ghost" id="btnQrClose">Закрыть</button>
+</div></div>
 
-<!-- МОДАЛКА: сканер -->
-<div class="modal" id="mScan">
-  <div class="mbox">
-    <h2>Сканирование QR-кода</h2>
-    <p id="scanMsg" class="muted"></p>
-    <video id="scanVideo" autoplay playsinline muted></video>
-    <h3>Или введите код вручную</h3>
-    <p class="muted">Текст с этикетки (он напечатан под QR-кодом), например: УРОЖАЙ|Клубника|Азия</p>
-    <div class="row">
-      <div><input id="manualCode" placeholder="УРОЖАЙ|Культура|Сорт"></div>
-      <div style="flex:0;display:flex;align-items:center"><button class="btn small" id="btnManual">Применить</button></div>
-    </div>
-    <div style="margin-top:10px"><button class="btn gray small" id="btnScanClose">Закрыть</button></div>
-  </div>
-</div>
+<!-- МОДАЛКА СКАНИРОВАНИЯ -->
+<div class="modal" id="scanModal"><div class="box">
+  <h3>Сканирование QR-кода</h3>
+  <video id="scanVideo" class="hidden" playsinline muted></video>
+  <div class="status" id="scanMsg"></div>
+  <h4>Или введите код вручную</h4>
+  <p class="muted">Текст с этикетки (он напечатан под QR-кодом), например: УРОЖАЙ|Клубника|Азия</p>
+  <input type="text" id="scanManual" placeholder="УРОЖАЙ|Клубника|Азия">
+  <button class="act" id="btnScanApply">Применить</button>
+  <button class="act ghost" id="btnScanClose">Закрыть</button>
+</div></div>
 
-<!-- МОДАЛКА: отчёт импорта -->
-<div class="modal" id="mImport">
-  <div class="mbox">
-    <h2>Импорт данных</h2>
-    <div id="impReport"></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
-      <button class="btn" id="btnMerge">Слить с текущими</button>
-      <button class="btn red small" id="btnReplace">Заменить всё</button>
-      <button class="btn gray small" id="btnImpCancel">Отмена</button>
-    </div>
+<!-- МОДАЛКА ИМПОРТА -->
+<div class="modal" id="importModal"><div class="box">
+  <h3>Импорт данных</h3>
+  <p class="muted" id="importInfo"></p>
+  <div class="row">
+    <button class="act" id="btnImpMerge">Слить с текущими</button>
+    <button class="act ghost" id="btnImpReplace">Заменить всё</button>
+    <button class="act ghost" id="btnImpCancel">Отмена</button>
   </div>
-</div>
-
-<div id="printArea"></div>
-<div id="toast"></div>
+</div></div>
 
 <script>
-'use strict';
-/* ---------- данные ---------- */
-var LS_KEY='urozhay_data_v2';
-var DB=null;
-function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
-function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function loadDb(){try{var s=localStorage.getItem(LS_KEY);return s?JSON.parse(s):null}catch(e){return null}}
-function save(){localStorage.setItem(LS_KEY,JSON.stringify(DB))}
-function seed(){
-  var cs=[];var mk=function(n){var o={id:uid(),name:n,price:null};cs.push(o);return o};
-  var kl=mk('Клубника');mk('Малина');mk('Арбуз');mk('Дыня');mk('Кукуруза');
-  var vs=[];['Ания','Азия','Мальвина','Мурано','Сан-Андреас','Флоренс'].forEach(function(n){vs.push({id:uid(),cultureId:kl.id,name:n})});
-  DB={cultures:cs,varieties:vs,records:[],scales:[]};save();
-}
-function fmt(n){if(n==null)return '—';return n.toLocaleString('ru-RU',{maximumFractionDigits:2})}
-function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none'},2600)}
-function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-function cultureById(id){for(var i=0;i<DB.cultures.length;i++)if(DB.cultures[i].id===id)return DB.cultures[i];return null}
-function varietyById(id){for(var i=0;i<DB.varieties.length;i++)if(DB.varieties[i].id===id)return DB.varieties[i];return null}
-function recKg(r){return Number(r.kg)||0}
-function recCost(r){var c=cultureById(r.cultureId);if(!c||c.price==null)return null;return recKg(r)*c.price}
+let state = { cultures: [], records: [] };
+const LS_KEY = 'harvest_app_v7';
+let editingId = null;
+let btChar = null, btDevice = null;
+let simWeight = 0, lastScaleWeight = null;
 
-/* ---------- вкладки ---------- */
-var tabs=document.querySelectorAll('nav button');
-for(var ti=0;ti<tabs.length;ti++){
-  tabs[ti].addEventListener('click',function(){
-    for(var j=0;j<tabs.length;j++)tabs[j].classList.remove('active');
-    this.classList.add('active');
-    var list=['entries','summary','refs','scales'];
-    for(var k=0;k<list.length;k++)document.getElementById('tab-'+list[k]).style.display=(list[k]===this.dataset.tab?'':'none');
-    if(this.dataset.tab==='summary')renderSummary();
-    if(this.dataset.tab==='refs')renderRefs();
+const $ = id => document.getElementById(id);
+
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ const s = JSON.parse(raw); if(s && Array.isArray(s.cultures) && Array.isArray(s.records)) state = s; }
+  }catch(e){}
+}
+function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+function today(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+/* ---------- ВКЛАДКИ ---------- */
+document.querySelectorAll('nav button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('section.tab').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    $('tab-'+b.dataset.tab).classList.add('active');
   });
+});
+
+/* ---------- СПРАВОЧНИКИ / СЕЛЕКТЫ ---------- */
+function findCulture(name){ return state.cultures.find(c=>c.name===name); }
+
+function fillCultureSelect(sel, withAll, keepValue){
+  const prev = keepValue ? sel.value : '';
+  sel.innerHTML = '';
+  if(withAll){
+    const o = document.createElement('option'); o.value=''; o.textContent='Все культуры'; sel.appendChild(o);
+  }
+  state.cultures.forEach(c=>{
+    const o = document.createElement('option'); o.value=c.name; o.textContent=c.name; sel.appendChild(o);
+  });
+  if(prev && [...sel.options].some(o=>o.value===prev)) sel.value = prev;
+}
+function fillSortSelect(){
+  const c = findCulture($('f_culture').value);
+  $('f_sort').innerHTML = '';
+  const empty = document.createElement('option'); empty.value=''; empty.textContent='— без сорта —';
+  $('f_sort').appendChild(empty);
+  if(c) c.sorts.forEach(s=>{ const o=document.createElement('option'); o.value=s; o.textContent=s; $('f_sort').appendChild(o); });
+}
+function refreshSelects(){
+  fillCultureSelect($('f_culture'), false, true);
+  fillCultureSelect($('flt_culture'), true, true);
+  fillSortSelect();
 }
 
-/* ---------- модалки ---------- */
-function openModal(id){document.getElementById(id).classList.add('open')}
-function closeModal(id){document.getElementById(id).classList.remove('open')}
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){var ms=document.querySelectorAll('.modal.open');for(var i=0;i<ms.length;i++){ms[i].classList.remove('open');if(ms[i].id==='mScan')stopScan()}}});
-document.getElementById('btnQrClose').addEventListener('click',function(){closeModal('mQr')});
-document.getElementById('btnScanClose').addEventListener('click',function(){closeModal('mScan');stopScan()});
-document.getElementById('btnImpCancel').addEventListener('click',function(){closeModal('mImport')});
-document.getElementById('mQr').addEventListener('click',function(e){if(e.target===this)closeModal('mQr')});
-document.getElementById('mScan').addEventListener('click',function(e){if(e.target===this){closeModal('mScan');stopScan()}});
-document.getElementById('mImport').addEventListener('click',function(e){if(e.target===this)closeModal('mImport')});
+/* ---------- ЗАПИСИ ---------- */
+function resetForm(){
+  editingId = null;
+  $('formTitle').textContent = 'Новая запись';
+  $('btnSave').textContent = 'Сохранить запись';
+  $('btnCancelEdit').classList.add('hidden');
+  $('f_date').value = today();
+  $('f_weight').value = '';
+  $('f_note').value = '';
+}
+function addRecord(r){
+  state.records.push(r); save();
+}
+$('btnSave').addEventListener('click',()=>{
+  const culture = $('f_culture').value;
+  if(!culture){ alert('Выберите культуру (добавьте её в Справочниках)'); return; }
+  const w = parseFloat($('f_weight').value.replace(',','.'));
+  if(!(w>0)){ alert('Укажите вес больше нуля'); return; }
+  const rec = {
+    id: editingId || ('r'+Date.now()+Math.floor(Math.random()*1000)),
+    date: $('f_date').value || today(),
+    culture,
+    sort: $('f_sort').value || '',
+    weight: Math.round(w*1000)/1000,
+    note: $('f_note').value.trim(),
+    createdAt: editingId ? (state.records.find(r=>r.id===editingId)||{}).createdAt : Date.now()
+  };
+  if(editingId){
+    const i = state.records.findIndex(r=>r.id===editingId);
+    if(i>=0) state.records[i] = rec;
+    editingId = null;
+  } else {
+    state.records.push(rec);
+  }
+  save(); resetForm(); renderJournal(); renderSummary();
+});
+$('btnCancelEdit').addEventListener('click', resetForm);
 
-/* ---------- записи ---------- */
-var fDate=document.getElementById('fDate'),fCul=document.getElementById('fCulture'),fVar=document.getElementById('fVariety'),fW=document.getElementById('fWeight');
-function renderCultureSelect(){
-  var cur=fCul.value;
-  var h='<option value="">— выберите —</option>';
-  DB.cultures.forEach(function(c){h+='<option value="'+c.id+'">'+esc(c.name)+'</option>'});
-  fCul.innerHTML=h;
-  if(cur&&cultureById(cur))fCul.value=cur;
-  renderVarietySelect();
+function editRecord(id){
+  const r = state.records.find(x=>x.id===id); if(!r) return;
+  editingId = id;
+  $('formTitle').textContent = 'Редактирование записи';
+  $('btnSave').textContent = 'Сохранить изменения';
+  $('btnCancelEdit').classList.remove('hidden');
+  if(findCulture(r.culture)) $('f_culture').value = r.culture;
+  fillSortSelect();
+  if(r.sort) $('f_sort').value = r.sort;
+  $('f_date').value = r.date;
+  $('f_weight').value = r.weight;
+  $('f_note').value = r.note || '';
+  $('tab-records').classList.add('active');
+  $('tab-records').scrollIntoView({behavior:'smooth'});
 }
-function renderVarietySelect(){
-  var cur=fVar.value;
-  var cid=fCul.value;
-  var list=DB.varieties.filter(function(v){return v.cultureId===cid});
-  var h='<option value="">'+(cid?'— выберите сорт —':'— сначала выберите культуру —')+'</option>';
-  list.forEach(function(v){h+='<option value="'+v.id+'">'+esc(v.name)+'</option>'});
-  fVar.innerHTML=h;
-  if(cur&&varietyById(cur)&&varietyById(cur).cultureId===cid)fVar.value=cur;
+function deleteRecord(id){
+  if(!confirm('Удалить эту запись?')) return;
+  state.records = state.records.filter(r=>r.id!==id);
+  if(editingId===id) resetForm();
+  save(); renderJournal(); renderSummary();
 }
-fCul.addEventListener('change',renderVarietySelect);
+
+/* ---------- ФИЛЬТР ---------- */
+function filteredRecords(){
+  const fc = $('flt_culture').value;
+  const q = $('flt_note').value.trim().toLowerCase();
+  return state.records.filter(r =>
+    (!fc || r.culture === fc) &&
+    (!q || (r.note||'').toLowerCase().includes(q))
+  );
+}
 function renderJournal(){
-  var box=document.getElementById('journal');
-  if(!DB.records.length){box.innerHTML='<p class="muted">Записей пока нет. Добавьте первую запись выше или отсканируйте QR-код с ящика.</p>';return}
-  var rows=DB.records.slice().sort(function(a,b){return b.createdAt-a.createdAt}).map(function(r){
-    var c=cultureById(r.cultureId),v=varietyById(r.varietyId);
-    var cost=recCost(r);
-    return '<tr><td>'+esc(r.date)+'</td><td>'+esc(c?c.name:'?')+'</td><td>'+esc(v?v.name:'?')+'</td>'+
-    '<td class="num">'+fmt(recKg(r))+'</td><td class="num">'+(cost==null?'<span class="muted">цена не задана</span>':fmt(cost)+' ₽')+'</td>'+
-    '<td class="num"><button class="btn red small" data-del="'+r.id+'">✕</button></td></tr>';
-  }).join('');
-  box.innerHTML='<table><tr><th>Дата</th><th>Культура</th><th>Сорт</th><th class="num">Вес, кг</th><th class="num">Стоимость</th><th></th></tr>'+rows+'</table>';
-  var dels=box.querySelectorAll('[data-del]');
-  for(var i=0;i<dels.length;i++)dels[i].addEventListener('click',function(){
-    if(!confirm('Удалить запись?'))return;
-    DB.records=DB.records.filter(function(r){return r.id!==this.dataset.del}.bind(this));
-    save();renderJournal();renderEntriesSelects();
+  const list = filteredRecords().slice().sort((a,b)=>
+    (b.date||'').localeCompare(a.date||'') || (b.createdAt||0)-(a.createdAt||0));
+  const tb = $('journal').querySelector('tbody');
+  tb.innerHTML = '';
+  list.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td>'+esc(r.date)+'</td><td>'+esc(r.culture)+'</td><td>'+esc(r.sort||'—')+'</td>'+
+      '<td class="num">'+r.weight+'</td><td class="note">'+esc(r.note||'—')+'</td>'+
+      '<td class="actions"><button class="act ghost icon" data-edit="'+r.id+'" title="Редактировать">✎</button> '+
+      '<button class="danger icon" data-del="'+r.id+'" title="Удалить">✕</button></td>';
+    tb.appendChild(tr);
   });
+  if(!list.length){ tb.innerHTML = '<tr><td colspan="6" class="muted">Записей нет (или ничего не подходит под фильтр)</td></tr>'; }
+  const total = list.reduce((s,r)=>s+r.weight,0);
+  $('fltStat').textContent = 'Показано: '+list.length+' из '+state.records.length+' записей · всего '+ (Math.round(total*1000)/1000) +' кг';
+  tb.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>editRecord(b.dataset.edit)));
+  tb.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>deleteRecord(b.dataset.del)));
 }
-function renderEntriesSelects(){renderCultureSelect();renderJournal()}
-document.getElementById('btnSaveRec').addEventListener('click',function(){
-  var c=cultureById(fCul.value),v=varietyById(fVar.value),kg=parseFloat(fW.value.replace(',','.'));
-  if(!c){toast('Выберите культуру');return}
-  if(!v){toast('Выберите сорт');return}
-  if(!(kg>0)){toast('Введите вес больше нуля');return}
-  DB.records.push({id:uid(),date:fDate.value||today(),cultureId:c.id,varietyId:v.id,kg:kg,createdAt:Date.now()});
-  save();fW.value='';renderJournal();renderSummary();toast('Запись сохранена ✓');
-});
-document.getElementById('btnGrab').addEventListener('click',function(){
-  if(scaleState.last==null){toast('Вес с весов ещё не получен');return}
-  fW.value=scaleState.last;
-});
+$('flt_culture').addEventListener('change', renderJournal);
+$('flt_note').addEventListener('input', renderJournal);
+$('btnFltReset').addEventListener('click',()=>{ $('flt_culture').value=''; $('flt_note').value=''; renderJournal(); });
+
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 /* ---------- CSV ---------- */
-function download(name,text){var b=new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}
-document.getElementById('btnCsvRec').addEventListener('click',function(){
-  var lines=['Дата;Культура;Сорт;Вес кг;Цена за кг;Стоимость'];
-  DB.records.slice().sort(function(a,b){return a.date<b.date?-1:1}).forEach(function(r){
-    var c=cultureById(r.cultureId),v=varietyById(r.varietyId),cost=recCost(r);
-    lines.push([r.date,c?c.name:'',v?v.name:'',String(recKg(r)).replace('.',','),c&&c.price!=null?String(c.price).replace('.',','):'',cost==null?'':String(Math.round(cost*100)/100).replace('.',',')].join(';'));
-  });
-  download('urozhay-zapisi-'+today()+'.csv',lines.join('\n'));
-});
-document.getElementById('btnCsvSum').addEventListener('click',function(){
-  var lines=['Культура;Сорт;Вес кг;Цена за кг;Стоимость;Доля %'];
-  var grand=0;
-  DB.cultures.forEach(function(c){
-    var recs=DB.records.filter(function(r){return r.cultureId===c.id});
-    if(!recs.length)return;
-    var tot=0;recs.forEach(function(r){tot+=recKg(r)});grand+=tot;
-    DB.varieties.filter(function(v){return v.cultureId===c.id}).forEach(function(v){
-      var kg=0;recs.forEach(function(r){if(r.varietyId===v.id)kg+=recKg(r)});
-      if(kg<=0)return;
-      var cost=c.price!=null?kg*c.price:null;
-      lines.push([c.name,v.name,String(kg).replace('.',','),c.price!=null?String(c.price).replace('.',','):'',cost==null?'':String(Math.round(cost*100)/100).replace('.',','),String(Math.round(kg/grand*1000)/10).replace('.',',')].join(';'));
-    });
-  });
-  download('urozhay-svodka-'+today()+'.csv',lines.join('\n'));
+function csvEsc(s){ s=(s==null?'':String(s)); return /[;"\r\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; }
+$('btnCsv').addEventListener('click',()=>{
+  const list = filteredRecords().slice().sort((a,b)=>
+    (a.date||'').localeCompare(b.date||'') || (a.createdAt||0)-(b.createdAt||0));
+  if(!list.length){ alert('Нет записей для экспорта (проверьте фильтр)'); return; }
+  const rows = [['Дата','Культура','Сорт','Вес, кг','Примечание']].concat(
+    list.map(r=>[r.date, r.culture, r.sort, r.weight, r.note||'']));
+  const csv = '\ufeff' + rows.map(r=>r.map(csvEsc).join(';')).join('\r\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'urozhay_'+today()+'.csv';
+  a.click(); URL.revokeObjectURL(a.href);
 });
 
-/* ---------- сводка ---------- */
+/* ---------- СВОДКА ---------- */
 function renderSummary(){
-  var gt=document.getElementById('grandTotal'),box=document.getElementById('summaryCards');
-  var grandKg=0,grandCost=0,anyPrice=false;
-  DB.cultures.forEach(function(c){
-    var recs=DB.records.filter(function(r){return r.cultureId===c.id});
-    recs.forEach(function(r){grandKg+=recKg(r);if(c.price!=null){grandCost+=recKg(r)*c.price;anyPrice=true}});
+  const map = {};
+  let total = 0;
+  state.records.forEach(r=>{
+    const k = r.culture + '||' + (r.sort||'');
+    if(!map[k]) map[k] = {culture:r.culture, sort:r.sort||'', n:0, w:0};
+    map[k].n++; map[k].w += r.weight; total += r.weight;
   });
-  if(!grandKg){gt.innerHTML='<div><div class="lbl">Всего собрано</div><div class="big">0 кг</div></div>';box.innerHTML='<div class="card"><p class="muted">Пока нет записей — сводка появится после первой сохранённой записи.</p></div>';return}
-  var g='<div><div class="lbl">Всего собрано</div><div class="big">'+fmt(Math.round(grandKg*100)/100)+' кг</div></div>';
-  if(anyPrice)g+='<div><div class="lbl">Общая стоимость</div><div class="big">'+fmt(Math.round(grandCost*100)/100)+' ₽</div></div>';
-  gt.innerHTML=g;
-  var h='';
-  DB.cultures.forEach(function(c){
-    var recs=DB.records.filter(function(r){return r.cultureId===c.id});
-    if(!recs.length)return;
-    var tot=0;recs.forEach(function(r){tot+=recKg(r)});
-    var cost=c.price!=null?tot*c.price:null;
-    h+='<div class="card"><h2>'+esc(c.name)+(c.price!=null?' <span class="muted">('+fmt(c.price)+' ₽/кг)</span>':'')+'</h2>';
-    h+='<p><b>'+fmt(Math.round(tot*100)/100)+' кг</b>'+(cost!=null?' — <b>'+fmt(Math.round(cost*100)/100)+' ₽</b>':' <span class="muted">цена не задана</span>')+' <span class="muted">('+fmt(Math.round(tot/grandKg*1000)/10)+'% всего урожая)</span></p>';
-    var vs=DB.varieties.filter(function(v){return v.cultureId===c.id}).map(function(v){
-      var kg=0;recs.forEach(function(r){if(r.varietyId===v.id)kg+=recKg(r)});return {v:v,kg:kg};
-    }).filter(function(x){return x.kg>0}).sort(function(a,b){return b.kg-a.kg});
-    if(vs.length){
-      h+='<table><tr><th>Сорт</th><th class="num">Вес, кг</th><th class="num">Стоимость</th><th class="num">Доля</th></tr>';
-      vs.forEach(function(x){
-        var cc=c.price!=null?x.kg*c.price:null;
-        h+='<tr><td>'+esc(x.v.name)+'</td><td class="num">'+fmt(Math.round(x.kg*100)/100)+'</td><td class="num">'+(cc==null?'—':fmt(Math.round(cc*100)/100)+' ₽')+'</td><td class="num">'+fmt(Math.round(x.kg/grandKg*1000)/10)+'%</td></tr>';
-      });
-      h+='</table>';
-    }
-    h+='</div>';
-  });
-  box.innerHTML=h;
+  const rows = Object.values(map).sort((a,b)=> b.w-a.w || a.culture.localeCompare(b.culture));
+  const tb = $('sumTable').querySelector('tbody');
+  tb.innerHTML = rows.map(x=>'<tr><td>'+esc(x.culture)+'</td><td>'+esc(x.sort||'—')+'</td>'+
+    '<td class="num">'+x.n+'</td><td class="num">'+(Math.round(x.w*1000)/1000)+'</td></tr>').join('');
+  if(!rows.length) tb.innerHTML = '<tr><td colspan="4" class="muted">Пока нет записей</td></tr>';
+  $('sumTotal').textContent = 'Всего записей: '+state.records.length+' · общий вес: '+(Math.round(total*1000)/1000)+' кг';
 }
 
-/* ---------- справочники ---------- */
-function renderRefs(){
-  var box=document.getElementById('cultList');
-  var h='';
-  DB.cultures.forEach(function(c){
-    h+='<div class="card" style="background:var(--bg)"><h3>'+esc(c.name)+
-    ' <button class="btn red small" data-delcult="'+c.id+'" style="float:right">Удалить культуру</button></h3>';
-    h+='<div class="row"><div style="max-width:220px"><label>Цена за кг, ₽</label><input type="number" step="0.01" min="0" data-price="'+c.id+'" value="'+(c.price!=null?c.price:'')+'" placeholder="не задана"></div></div>';
-    h+='<label>Сорта</label><div class="var-list">';
-    var vs=DB.varieties.filter(function(v){return v.cultureId===c.id});
-    if(!vs.length)h+='<span class="muted">сортов пока нет</span>';
-    vs.forEach(function(v){
-      h+='<span class="chip">'+esc(v.name)+' <button data-qr="'+v.id+'" class="qrbtn" title="QR-код">QR</button> <button data-delvar="'+v.id+'" title="Удалить сорт">✕</button></span>';
-    });
-    h+='</div>';
-    h+='<div class="row" style="margin-top:8px"><div style="max-width:260px"><input data-newvar="'+c.id+'" placeholder="Новый сорт"></div><div style="flex:0;display:flex;align-items:center"><button class="btn small" data-addvar="'+c.id+'">Добавить сорт</button></div></div>';
-    h+='</div>';
+/* ---------- СПРАВОЧНИКИ UI ---------- */
+function renderDict(){
+  const wrap = $('dictList'); wrap.innerHTML = '';
+  if(!state.cultures.length){ wrap.innerHTML = '<p class="muted">Культур пока нет — добавьте первую выше.</p>'; }
+  state.cultures.forEach(c=>{
+    const card = document.createElement('div'); card.className = 'card';
+    let chips = c.sorts.map(s=>
+      '<span class="chip">'+esc(s)+'<button data-del-sort="'+esc(c.name)+'|'+esc(s)+'" title="Удалить сорт">✕</button></span>').join('');
+    card.innerHTML = '<div class="row" style="align-items:center"><div style="flex:0 0 auto"><b>'+esc(c.name)+'</b></div>'+
+      '<div style="flex:1"><div>'+(chips||'<span class="muted">сортов нет</span>')+'</div>'+
+      '<div class="row" style="margin-top:6px;flex-wrap:nowrap">'+
+      '<input type="text" data-addsort="'+esc(c.name)+'" placeholder="Новый сорт" style="flex:1">'+
+      '<button class="act ghost small" data-addsort-btn="'+esc(c.name)+'" style="margin-top:0">Добавить сорт</button></div></div>'+
+      '<div style="flex:0 0 auto"><button class="danger icon" data-del-culture="'+esc(c.name)+'" title="Удалить культуру">✕</button>'+
+      ' <button class="act ghost icon" data-qr="'+esc(c.name)+'" title="QR-код">QR</button></div></div>';
+    wrap.appendChild(card);
   });
-  box.innerHTML=h;
-  box.querySelectorAll('[data-price]').forEach(function(inp){
-    inp.addEventListener('change',function(){
-      var c=cultureById(this.dataset.price);if(!c)return;
-      var val=parseFloat(this.value.replace(',','.'));
-      c.price=(val>0)?val:null;save();renderSummary();toast('Цена сохранена');
-    });
-  });
-  box.querySelectorAll('[data-delvar]').forEach(function(b){b.addEventListener('click',function(){
-    var v=varietyById(this.dataset.delvar);if(!v)return;
-    var has=DB.records.some(function(r){return r.varietyId===v.id});
-    if(has){toast('По этому сорту есть записи — сначала удалите или измените их');return}
-    if(!confirm('Удалить сорт «'+v.name+'»?'))return;
-    DB.varieties=DB.varieties.filter(function(x){return x.id!==v.id});save();renderRefs();renderEntriesSelects();
-  })});
-  box.querySelectorAll('[data-qr]').forEach(function(b){b.addEventListener('click',function(){openQr(this.dataset.qr)})});
-  box.querySelectorAll('[data-addvar]').forEach(function(b){b.addEventListener('click',function(){
-    var inp=box.querySelector('[data-newvar="'+this.dataset.addvar+'"]');
-    var name=(inp.value||'').trim();if(!name){toast('Введите название сорта');return}
-    var c=cultureById(this.dataset.addvar);
-    var dup=DB.varieties.some(function(v){return v.cultureId===c.id&&v.name.toLowerCase()===name.toLowerCase()});
-    if(dup){toast('Такой сорт уже есть');return}
-    DB.varieties.push({id:uid(),cultureId:c.id,name:name});save();renderRefs();renderEntriesSelects();inp.value='';
-  })});
-  box.querySelectorAll('[data-delcult]').forEach(function(b){b.addEventListener('click',function(){
-    var c=cultureById(this.dataset.delcult);if(!c)return;
-    var has=DB.records.some(function(r){return r.cultureId===c.id});
-    if(has){toast('По этой культуре есть записи — сначала удалите их');return}
-    if(!confirm('Удалить культуру «'+c.name+'» и все её сорта?'))return;
-    DB.cultures=DB.cultures.filter(function(x){return x.id!==c.id});
-    DB.varieties=DB.varieties.filter(function(v){return v.cultureId!==c.id});
-    save();renderRefs();renderEntriesSelects();
-  })});
+  wrap.querySelectorAll('[data-addsort-btn]').forEach(b=>b.addEventListener('click',()=>{
+    const cname = b.dataset.addsortBtn;
+    const inp = wrap.querySelector('[data-addsort="'+cname+'"]');
+    const s = inp.value.trim(); if(!s) return;
+    const c = findCulture(cname);
+    if(c && !c.sorts.includes(s)){ c.sorts.push(s); save(); renderDict(); refreshSelects(); }
+  }));
+  wrap.querySelectorAll('[data-del-sort]').forEach(b=>b.addEventListener('click',()=>{
+    const [cn, sn] = b.dataset.delSort.split('|');
+    const c = findCulture(cn); if(!c) return;
+    c.sorts = c.sorts.filter(s=>s!==sn); save(); renderDict(); refreshSelects();
+  }));
+  wrap.querySelectorAll('[data-del-culture]').forEach(b=>b.addEventListener('click',()=>{
+    const cn = b.dataset.delCulture;
+    if(!confirm('Удалить культуру «'+cn+'» и её сорта? Существующие записи не удалятся.')) return;
+    state.cultures = state.cultures.filter(c=>c.name!==cn);
+    if(editingId){ const r = state.records.find(x=>x.id===editingId); if(!r || r.culture===cn) resetForm(); }
+    save(); renderDict(); refreshSelects(); renderJournal(); renderSummary();
+  }));
+  wrap.querySelectorAll('[data-qr]').forEach(b=>b.addEventListener('click',()=>{
+    const c = findCulture(b.dataset.qr);
+    showQr('УРОЖАЙ|'+b.dataset.qr+'|'+(c && c.sorts.length ? c.sorts[0] : ''));
+  }));
 }
-document.getElementById('btnAddCulture').addEventListener('click',function(){
-  var inp=document.getElementById('newCulture');var name=(inp.value||'').trim();
-  if(!name){toast('Введите название культуры');return}
-  var dup=DB.cultures.some(function(c){return c.name.toLowerCase()===name.toLowerCase()});
-  if(dup){toast('Такая культура уже есть');return}
-  DB.cultures.push({id:uid(),name:name,price:null});save();renderRefs();renderEntriesSelects();inp.value='';
+$('btnAddCulture').addEventListener('click',()=>{
+  const n = $('newCulture').value.trim();
+  if(!n) return;
+  if(findCulture(n)){ alert('Такая культура уже есть'); return; }
+  state.cultures.push({name:n, sorts:[]});
+  $('newCulture').value = '';
+  save(); renderDict(); refreshSelects();
 });
 
 /* ---------- QR ---------- */
-function qrPayload(c,v){return 'УРОЖАЙ|'+c.name+'|'+v.name}
-function qrSrc(text,size){return 'https://api.qrserver.com/v1/create-qr-code/?size='+(size||200)+'x'+(size||200)+'&data='+encodeURIComponent(text)}
-function openQr(varietyId){
-  var v=varietyById(varietyId);if(!v)return;
-  var c=cultureById(v.cultureId);
-  var p=qrPayload(c,v);
-  document.getElementById('qrTitle').textContent=c.name+' — '+v.name;
-  document.getElementById('qrImg').src=qrSrc(p,240);
-  document.getElementById('qrPayload').textContent=p;
-  document.getElementById('btnPrintOne').onclick=function(){printQr([{c:c,v:v}])};
-  openModal('mQr');
+const QR_API = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=';
+let qrCurrent = '';
+function showQr(text){
+  qrCurrent = text;
+  $('qrImgWrap').innerHTML = '<img alt="QR" src="'+QR_API+encodeURIComponent(text)+'">';
+  $('qrCodeText').textContent = text;
+  $('qrModal').classList.add('open');
 }
-function labelHtml(c,v){
-  return '<div class="label-cell"><img src="'+qrSrc(qrPayload(c,v),160)+'"><div class="lt"><b>'+esc(c.name)+'</b>'+esc(v.name)+'<br><span style="font-size:8pt;color:#555">'+esc(qrPayload(c,v))+'</span></div></div>';
+$('btnQrClose').addEventListener('click',()=>$('qrModal').classList.remove('open'));
+$('btnQrPrint').addEventListener('click',()=>{
+  printLabels([{text:qrCurrent}]);
+});
+function labelHtml(item){
+  return '<div class="lbl"><img src="'+QR_API+encodeURIComponent(item.text)+'"><div class="t">'+
+    item.text.split('|').join('<br>')+'</div></div>';
 }
-function printQr(pairs){
-  var area=document.getElementById('printArea');
-  var h='';
-  pairs.forEach(function(p){h+=labelHtml(p.c,p.v)});
-  area.innerHTML='<div style="display:grid;grid-template-columns:92mm 92mm;gap:4mm;justify-content:center">'+h+'</div>';
-  setTimeout(function(){window.print()},400);
+function printLabels(items){
+  const w = window.open('', '_blank');
+  if(!w){ alert('Разрешите всплывающие окна для печати'); return; }
+  w.document.write('<html><head><title>QR-этикетки</title><style>'+
+    'body{font-family:Arial;margin:10mm} .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm} '+
+    '.lbl{border:1px dashed #999;padding:5mm;text-align:center;page-break-inside:avoid} '+
+    '.lbl img{width:28mm;height:28mm} .t{font-size:11pt;margin-top:3mm}'+
+    '</style></head><body><div class="grid">'+ items.map(labelHtml).join('') +'</div>'+
+    '<script>window.onload=function(){setTimeout(function(){window.print()},800)}<\/script></body></html>');
+  w.document.close();
 }
-document.getElementById('btnPrintAll').addEventListener('click',function(){
-  var pairs=[];
-  DB.cultures.forEach(function(c){
-    DB.varieties.filter(function(v){return v.cultureId===c.id}).forEach(function(v){pairs.push({c:c,v:v})});
+$('btnPrintAllQr').addEventListener('click',()=>{
+  const items = [];
+  state.cultures.forEach(c=>{
+    if(!c.sorts.length) items.push({text:'УРОЖАЙ|'+c.name+'|'});
+    c.sorts.forEach(s=>items.push({text:'УРОЖАЙ|'+c.name+'|'+s}));
   });
-  if(!pairs.length){toast('Сначала добавьте сорта в справочники');return}
-  printQr(pairs);
+  if(!items.length){ alert('Сначала добавьте культуры и сорта'); return; }
+  printLabels(items);
 });
 
-/* ---------- сканер ---------- */
-var scanStream=null,scanLoop=null;
-function stopScan(){
-  if(scanLoop){cancelAnimationFrame(scanLoop);scanLoop=null}
-  if(scanStream){scanStream.getTracks().forEach(function(t){t.stop()});scanStream=null}
-}
-document.getElementById('btnScan').addEventListener('click',function(){
-  openModal('mScan');
-  var msg=document.getElementById('scanMsg');
-  var video=document.getElementById('scanVideo');
-  if(!('BarcodeDetector' in window)){
-    msg.textContent='Камера-сканер в этом браузере недоступна (нужен Chrome на Android). Введите код вручную ниже — он напечатан под каждым QR.';
-    return;
-  }
-  msg.textContent='Наводите камеру на QR-код…';
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='Камера недоступна. Введите код вручную ниже.';return}
-  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
-    scanStream=stream;video.srcObject=stream;video.play();
-    var det=new BarcodeDetector({formats:['qr_code']});
-    function tick(){
-      if(!scanStream)return;
-      det.detect(video).then(function(codes){
-        if(codes&&codes.length){
-          onScan(codes[0].rawValue);
-        }else{
-          scanLoop=requestAnimationFrame(tick);
-        }
-      }).catch(function(){scanLoop=requestAnimationFrame(tick)});
-    }
+/* ---------- СКАНИРОВАНИЕ ---------- */
+let scanning = false, scanStream = null;
+$('btnScanOpen').addEventListener('click',()=>{
+  $('scanModal').classList.add('open');
+  $('scanMsg').textContent = '';
+  if('BarcodeDetector' in window){ startScan(); }
+  else { $('scanMsg').textContent = 'Браузер не поддерживает автоматическое сканирование — введите код вручную ниже.'; }
+});
+async function startScan(){
+  try{
+    scanStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const v = $('scanVideo'); v.srcObject = scanStream; v.classList.remove('hidden'); v.play();
+    const det = new BarcodeDetector({formats:['qr_code']});
+    scanning = true;
+    const tick = async ()=>{
+      if(!scanning) return;
+      try{
+        const codes = await det.detect(v);
+        if(codes.length && codes[0].rawValue){ applyCode(codes[0].rawValue); closeScan(); return; }
+      }catch(e){}
+      requestAnimationFrame(tick);
+    };
     tick();
-  }).catch(function(){msg.textContent='Нет доступа к камере. Разрешите камеру в настройках браузера или введите код вручную.'});
-});
-function onScan(text){
-  stopScan();closeModal('mScan');
-  var r=parseCode(text);
-  if(r){
-    fCul.value=r.culture.id;renderVarietySelect();fVar.value=r.variety.id;
-    toast('Подставлено: '+r.culture.name+' — '+r.variety.name);
-  }else{
-    toast('Сорт не найден в справочнике: '+text);
+  }catch(e){
+    $('scanMsg').textContent = 'Камера недоступна ('+e.message+'). Введите код вручную ниже.';
   }
 }
-function parseCode(text){
-  var t=(text||'').trim();if(!t)return null;
-  var parts=t.split('|').map(function(s){return s.trim()});
-  if(parts.length>=3&&parts[0].toLowerCase()==='урожай'){
-    var c=DB.cultures.find(function(x){return x.name.toLowerCase()===parts[1].toLowerCase()});
-    if(c){
-      var v=DB.varieties.find(function(x){return x.cultureId===c.id&&x.name.toLowerCase()===parts[2].toLowerCase()});
-      if(v)return {culture:c,variety:v};
-    }
-  }
-  var v2=DB.varieties.find(function(x){return x.name.toLowerCase()===t.toLowerCase()});
-  if(v2)return {culture:cultureById(v2.cultureId),variety:v2};
-  return null;
+function closeScan(){
+  scanning = false;
+  if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream = null; }
+  $('scanVideo').classList.add('hidden');
+  $('scanModal').classList.remove('open');
 }
-document.getElementById('btnManual').addEventListener('click',function(){
-  var inp=document.getElementById('manualCode');
-  onScan(inp.value);
+$('btnScanClose').addEventListener('click', closeScan);
+function applyCode(text){
+  const parts = String(text).split('|').map(s=>s.trim()).filter(Boolean);
+  if(parts[0] === 'УРОЖАЙ') parts.shift();
+  const culture = parts[0]||'', sort = parts[1]||'';
+  const c = findCulture(culture);
+  if(!c){ $('scanMsg') && ($('scanMsg').textContent = 'Культура «'+culture+'» не найдена — добавьте её в Справочниках.'); return false; }
+  $('f_culture').value = culture; fillSortSelect();
+  if(sort){ [...$('f_sort').options].some(o=>o.value===sort) && ($('f_sort').value = sort); }
+  $('tab-records').scrollIntoView({behavior:'smooth'});
+  return true;
+}
+$('btnScanApply').addEventListener('click',()=>{
+  const ok = applyCode($('scanManual').value);
+  if(ok){ $('scanManual').value=''; closeScan(); }
 });
-document.getElementById('manualCode').addEventListener('keydown',function(e){if(e.key==='Enter')onScan(this.value)});
 
-/* ---------- весы ---------- */
-var scaleState={device:null,last:null};
-function setBtStatus(s){document.getElementById('btStatus').textContent=s}
-function setBtWeight(w){document.getElementById('btWeight').textContent=(w==null?'—':fmt(w)+' кг')}
-document.getElementById('btnBt').addEventListener('click',function(){
-  if(!navigator.bluetooth){toast('Web Bluetooth недоступен: нужен Chrome (Android или компьютер). Введите вес вручную.');return}
-  navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:['battery_service','device_information','0000ffe0-0000-1000-8000-00805f9b34fb','0000fff0-0000-1000-8000-00805f9b34fb']})
-  .then(function(device){
-    scaleState.device=device;setBtStatus('подключение…');
-    return device.gatt.connect();
-  }).then(function(server){
-    return server.getPrimaryServices().then(function(services){
-      var chain=Promise.resolve();
-      services.forEach(function(svc){
-        chain=chain.then(function(){return svc.getCharacteristics().then(function(chars){
-          chars.forEach(function(ch){
-            if(ch.properties&&ch.properties.notify){
-              ch.startNotifications().then(function(){
-                ch.addEventListener('characteristicvaluechanged',function(ev){
-                  var val=new TextDecoder().decode(ev.target.value);
-                  var m=val.replace(',','.').match(/-?\d+(\.\d+)?/);
-                  if(m){scaleState.last=parseFloat(m[0]);setBtWeight(scaleState.last);
-                    if(document.getElementById('autoFill').checked)fW.value=scaleState.last;}
-                });
-              }).catch(function(){});
-            }
-          });
-        })});
-      });
-      setBtStatus('подключено: '+(scaleState.device.name||'устройство'));
-      document.getElementById('btnBtOff').style.display='';
-      toast('Весы подключены. Данные придут, когда весы начнут передавать вес.');
-      return chain;
+/* ---------- BLUETOOTH ---------- */
+function setBtStatus(){
+  $('btStatus').textContent = 'Статус: ' + (btChar ? 'подключено' : 'не подключено') + '. Последний вес: ' +
+    (lastScaleWeight!=null ? (Math.round(lastScaleWeight*1000)/1000)+' кг' : '—');
+}
+$('btnBtFind').addEventListener('click', async ()=>{
+  if(!navigator.bluetooth){ alert('Web Bluetooth не поддерживается этим браузером. Используйте Chrome.'); return; }
+  try{
+    btDevice = await navigator.bluetooth.requestDevice({
+      filters:[{services:['weight_scale']}],
+      optionalServices:['weight_scale','battery_service','device_information']
     });
-  }).catch(function(e){
-    setBtStatus('не подключено');
-    if(e&&e.name!=='NotFoundError')toast('Не получилось подключиться: '+(e.message||e.name));
-  });
+    const server = await btDevice.gatt.connect();
+    const svc = await server.getPrimaryService('weight_scale');
+    btChar = await svc.getCharacteristic('weight_measurement');
+    await btChar.startNotifications();
+    btChar.addEventListener('characteristicvaluechanged', e=>{
+      const dv = e.target.value;
+      try{
+        const flags = dv.getUint8(0);
+        let kg;
+        if(flags & 0x01) kg = dv.getUint16(1, true) * 0.01 * 0.45359237; // фунты
+        else kg = dv.getUint16(1, true) * 0.005; // кг, шаг 0.005
+        if(kg>0){
+          lastScaleWeight = kg; setBtStatus();
+          if($('autoWeight').checked){ $('f_weight').value = Math.round(kg*1000)/1000; }
+        }
+      }catch(err){}
+    });
+    btDevice.addEventListener('gattserverdisconnected', ()=>{ btChar=null; setBtStatus(); });
+    setBtStatus();
+  }catch(e){
+    alert('Не удалось подключиться: '+e.message+'. Вводите вес вручную — приложение работает и без весов.');
+  }
 });
-document.getElementById('btnBtOff').addEventListener('click',function(){
-  if(scaleState.device&&scaleState.device.gatt)try{scaleState.device.gatt.disconnect()}catch(e){}
-  scaleState.device=null;scaleState.last=null;setBtStatus('не подключено');setBtWeight(null);
-  document.getElementById('btnBtOff').style.display='none';
+$('btnBtOff').addEventListener('click',()=>{
+  if(btDevice && btDevice.gatt.connected) btDevice.gatt.disconnect();
+  btChar = null; setBtStatus();
 });
-document.getElementById('simRange').addEventListener('input',function(){
-  scaleState.last=parseFloat(this.value);setBtWeight(scaleState.last);
-  if(document.getElementById('autoFill').checked&&document.getElementById('tab-scales').style.display!=='none')fW.value=scaleState.last;
+$('btnTakeWeight').addEventListener('click',()=>{
+  const w = btChar ? lastScaleWeight : simWeight;
+  if(w!=null && w>0) $('f_weight').value = Math.round(w*1000)/1000;
+  else alert('Нет данных с весов. Подключите весы или задайте вес ползунком симулятора.');
+});
+$('simRange').addEventListener('input',e=>{
+  simWeight = parseFloat(e.target.value);
+  $('simVal').textContent = simWeight.toFixed(1);
+  if($('autoWeight').checked && !btChar){ $('f_weight').value = simWeight; }
 });
 
-/* ---------- бэкап ---------- */
-document.getElementById('btnExport').addEventListener('click',function(){
-  var data={app:'urozhay',version:5,exportedAt:new Date().toISOString(),cultures:DB.cultures,varieties:DB.varieties,records:DB.records};
-  var b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='urozhay-backup-'+today()+'.json';a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-  toast('Файл сохранён ✓');
+/* ---------- РЕЗЕРВНОЕ КОПИРОВАНИЕ ---------- */
+let pendingImport = null;
+$('btnExportAll').addEventListener('click',()=>{
+  const blob = new Blob([JSON.stringify({version:7, exportedAt:new Date().toISOString(), ...state}, null, 2)],
+    {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'urozhay_backup_'+today()+'.json';
+  a.click(); URL.revokeObjectURL(a.href);
 });
-var pendingImport=null;
-document.getElementById('fileImport').addEventListener('change',function(){
-  var file=this.files[0];this.value='';
-  if(!file)return;
-  var fr=new FileReader();
-  fr.onload=function(){
-    var data;
-    try{data=JSON.parse(fr.result)}catch(e){toast('Это не файл резервной копии');return}
-    if(!data||!Array.isArray(data.cultures)||!Array.isArray(data.varieties)||!Array.isArray(data.records)){toast('Это не файл резервной копии');return}
-    pendingImport=data;
-    var rep='<p>В файле: <b>'+data.cultures.length+'</b> культур, <b>'+data.varieties.length+'</b> сортов, <b>'+data.records.length+'</b> записей.</p>';
-    rep+='<p>Сейчас в приложении: <b>'+DB.cultures.length+'</b> культур, <b>'+DB.varieties.length+'</b> сортов, <b>'+DB.records.length+'</b> записей.</p>';
-    rep+='<p class="muted">«Слить» — добавить недостающее к текущим данным, совпадения не задвоятся. «Заменить всё» — стереть текущие данные и записать данные из файла.</p>';
-    document.getElementById('impReport').innerHTML=rep;
-    openModal('mImport');
+$('btnImportOpen').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',e=>{
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  const fr = new FileReader();
+  fr.onload = ()=>{
+    try{
+      const data = JSON.parse(fr.result);
+      if(!data || !Array.isArray(data.cultures) || !Array.isArray(data.records)) throw new Error('неверный формат');
+      pendingImport = data;
+      $('importInfo').textContent = 'В файле: культур — '+data.cultures.length+', записей — '+data.records.length+'. Выберите способ импорта.';
+      $('importModal').classList.add('open');
+    }catch(err){ alert('Не удалось прочитать файл: '+err.message); }
   };
-  fr.readAsText(file);
+  fr.readAsText(f);
 });
-document.getElementById('btnMerge').addEventListener('click',function(){applyImport(pendingImport,true)});
-document.getElementById('btnReplace').addEventListener('click',function(){
-  if(!confirm('Точно заменить ВСЕ текущие данные данными из файла?'))return;
-  applyImport(pendingImport,false);
+$('btnImpCancel').addEventListener('click',()=>{ pendingImport=null; $('importModal').classList.remove('open'); });
+$('btnImpMerge').addEventListener('click',()=>{
+  if(!pendingImport) return;
+  pendingImport.cultures.forEach(c=>{
+    const ex = findCulture(c.name);
+    if(!ex) state.cultures.push({name:c.name, sorts:(c.sorts||[]).slice()});
+    else (c.sorts||[]).forEach(s=>{ if(!ex.sorts.includes(s)) ex.sorts.push(s); });
+  });
+  const ids = new Set(state.records.map(r=>r.id));
+  pendingImport.records.forEach(r=>{
+    if(r && r.id && !ids.has(r.id)){
+      state.records.push({id:r.id, date:r.date||today(), culture:r.culture||'', sort:r.sort||'',
+        weight:+r.weight||0, note:r.note||'', createdAt:r.createdAt||Date.now()});
+    }
+  });
+  finishImport();
 });
-function applyImport(data,merge){
-  if(!data)return;
-  var addedC=0,addedV=0,addedR=0,skippedR=0;
-  if(merge){
-    var cMap={};DB.cultures.forEach(function(c){cMap[c.name.toLowerCase()]=c});
-    data.cultures.forEach(function(ic){
-      var ex=cMap[ic.name.toLowerCase()];
-      if(ex){if(ex.price==null&&ic.price!=null)ex.price=ic.price;ic._newId=ex.id}
-      else{var nc={id:uid(),name:ic.name,price:ic.price!=null?ic.price:null};DB.cultures.push(nc);cMap[nc.name.toLowerCase()]=nc;ic._newId=nc.id;addedC++}
-    });
-    var vMap={};DB.varieties.forEach(function(v){vMap[cultureById(v.cultureId).name.toLowerCase()+'|'+v.name.toLowerCase()]=v});
-    data.varieties.forEach(function(iv){
-      var hc=null;
-      for(var i2=0;i2<data.cultures.length;i2++){if(data.cultures[i2].id===iv.cultureId){hc=data.cultures[i2];break}}
-      var c=hc||{name:''};
-      var key=(c.name||'').toLowerCase()+'|'+iv.name.toLowerCase();
-      var ex=vMap[key];
-      if(ex){iv._newId=ex.id}
-      else{var nc={id:uid(),cultureId:(cultureById(iv.cultureId)?cultureById(iv.cultureId).id:null)||c._newId,name:iv.name};
-        /* cultureId из файла указывает на новую карту имён */
-        var host=cMap[(c.name||'').toLowerCase()];
-        nc.cultureId=host?host.id:nc.cultureId;
-        DB.varieties.push(nc);vMap[key]=nc;iv._newId=nc.id;addedV++}
-    });
-    var seen={};DB.records.forEach(function(r){var c=cultureById(r.cultureId),v=varietyById(r.varietyId);seen[(r.date)+'|'+(c?c.name:'')+'|'+(v?v.name:'')+'|'+(Math.round(recKg(r)*100)/100)]=1});
-    data.records.forEach(function(ir){
-      var key=(ir.date)+'|'+(ir._cName||'')+'|'+(ir._vName||'')+'|'+(Math.round((Number(ir.kg)||0)*100)/100);
-      if(seen[key]){skippedR++;return}
-      /* пересопоставляем по именам из файла (или из самой записи) */
-      var cInfo=null,vInfo=null;
-      for(var i2=0;i2<data.cultures.length;i2++){if(data.cultures[i2].id===ir.cultureId){cInfo=data.cultures[i2];break}}
-      for(var i3=0;i3<data.varieties.length;i3++){if(data.varieties[i3].id===ir.varietyId){vInfo=data.varieties[i3];break}}
-      var cname=((ir._cName)||(cInfo?cInfo.name:'')||'').toLowerCase();
-      var vname=((ir._vName)||(vInfo?vInfo.name:'')||'').toLowerCase();
-      var c=cname?cMap[cname]:null;
-      var v=vname?DB.varieties.find(function(x){return x.name.toLowerCase()===vname&&(c?x.cultureId===c.id:true)}):null;
-      if(c&&v){DB.records.push({id:uid(),date:ir.date,cultureId:c.id,varietyId:v.id,kg:Number(ir.kg)||0,createdAt:ir.createdAt||Date.now()});addedR++}
-      else{skippedR++}
-    });
-  }else{
-    DB={cultures:data.cultures.map(function(c){return {id:uid(),name:c.name,price:c.price!=null?c.price:null}}),
-        varieties:[],records:[],scales:[]};
-    var cMap2={};DB.cultures.forEach(function(c){cMap2[c.name.toLowerCase()]=c});
-    data.varieties.forEach(function(iv){
-      var host=cultureById(iv.cultureId);
-      if(!host)return;
-      DB.varieties.push({id:uid(),cultureId:host.id,name:iv.name});
-    });
-    data.records.forEach(function(ir){
-      var cInfo=null,vInfo=null;
-      for(var i2=0;i2<data.cultures.length;i2++){if(data.cultures[i2].id===ir.cultureId){cInfo=data.cultures[i2];break}}
-      for(var i3=0;i3<data.varieties.length;i3++){if(data.varieties[i3].id===ir.varietyId){vInfo=data.varieties[i3];break}}
-      var cname=((ir._cName)||(cInfo?cInfo.name:'')||'').toLowerCase();
-      var vname=((ir._vName)||(vInfo?vInfo.name:'')||'').toLowerCase();
-      var c=cMap2[cname];
-      var v=c?DB.varieties.find(function(x){return x.cultureId===c.id&&x.name.toLowerCase()===vname}):null;
-      if(c&&v)DB.records.push({id:uid(),date:ir.date,cultureId:c.id,varietyId:v.id,kg:Number(ir.kg)||0,createdAt:ir.createdAt||Date.now()});
-    });
-    addedR=DB.records.length;
-  }
-  save();closeModal('mImport');pendingImport=null;
-  renderEntriesSelects();renderSummary();renderRefs();
-  toast('Импорт завершён: +'+addedC+' культур, +'+addedV+' сортов, +'+addedR+' записей'+(skippedR?', пропущено '+skippedR:''));
+$('btnImpReplace').addEventListener('click',()=>{
+  if(!pendingImport) return;
+  state = {cultures: pendingImport.cultures.map(c=>({name:c.name, sorts:(c.sorts||[]).slice()})),
+           records: pendingImport.records.map(r=>({id:r.id||('r'+Math.random()), date:r.date||today(),
+             culture:r.culture||'', sort:r.sort||'', weight:+r.weight||0, note:r.note||'', createdAt:r.createdAt||Date.now()}))};
+  finishImport();
+});
+function finishImport(){
+  pendingImport = null;
+  $('importModal').classList.remove('open');
+  resetForm(); save(); renderDict(); refreshSelects(); renderJournal(); renderSummary();
 }
 
-/* ---------- старт ---------- */
-function refreshExportNames(){
-  /* при экспорте записи дополняются именами для надёжного слияния между устройствами */
-}
-DB=loadDb();
-if(!DB)seed();
-if(!DB.cultures)DB.cultures=[];
-if(!DB.varieties)DB.varieties=[];
-if(!DB.records)DB.records=[];
-/* дополняем записи именами культур/сортов для бэкапа */
-(function(){
-  var changed=false;
-  DB.records.forEach(function(r){
-    var c=cultureById(r.cultureId),v=varietyById(r.varietyId);
-    if(c&&r._cName!==c.name){r._cName=c.name;changed=true}
-    if(v&&r._vName!==v.name){r._vName=v.name;changed=true}
-  });
-  if(changed)save();
-})();
-fDate.value=today();
-renderEntriesSelects();
+/* ---------- СТАРТ ---------- */
+load();
+$('f_date').value = today();
+refreshSelects(); renderDict(); renderJournal(); renderSummary(); setBtStatus();
 </script>
 </body>
 </html>
