@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Учёт урожая по сортам</title>
+<title>Учёт урожая</title>
 <style>
 :root{ --green:#2e7d32; --green-l:#e8f5e9; --border:#dfe5df; --red:#c62828; --blue:#1565c0; }
 *{box-sizing:border-box}
@@ -47,11 +47,12 @@ td.note{color:#555;font-style:italic}
 .modal .box{background:#fff;border-radius:12px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
 video{width:100%;border-radius:8px;background:#000}
 .status{font-size:13px;padding:8px 10px;background:#f2f6f2;border-radius:8px;margin:8px 0}
+#chart{width:100%;display:block;margin-top:10px}
 </style>
 </head>
 <body>
 <header>
-  <h1>🌿 Учёт урожая по сортам <span class="ver">v9</span></h1>
+  <h1>🌿 Учёт урожая <span class="ver">v11</span></h1>
   <nav>
     <button data-tab="records" class="active">Записи</button>
     <button data-tab="summary">Сводка</button>
@@ -109,6 +110,14 @@ video{width:100%;border-radius:8px;background:#000}
   <table id="sumTable"><thead>
     <tr><th>Культура</th><th>Сорт</th><th class="num">Записей</th><th class="num">Всего, кг</th></tr>
   </thead><tbody></tbody></table>
+  <h3>График урожайности</h3>
+  <div class="filterbar">
+    <div><label>Период</label><select id="ch_period"><option value="week">Недели</option><option value="month">Месяцы</option></select></div>
+    <div><label>Культура</label><select id="ch_culture"></select></div>
+    <div><label>Сорт</label><select id="ch_sort"></select></div>
+  </div>
+  <canvas id="chart" height="260"></canvas>
+  <div class="statline" id="ch_stat"></div>
 </section>
 
 <!-- СПРАВОЧНИКИ -->
@@ -123,10 +132,10 @@ video{width:100%;border-radius:8px;background:#000}
 
   <h3>Резервное копирование</h3>
   <div class="card">
-    <p class="muted">Экспорт сохраняет всё: культуры, сорта, цены, примечания и записи. Импорт принимает резервную копию (JSON) или выгрузку записей CSV — со слиянием (добавить к текущим данным, без дублей) или с полной заменой.</p>
+    <p class="muted">Экспорт сохраняет всё: культуры, сорта, цены, примечания и записи. Импорт можно выполнить со слиянием (добавить к текущим данным, без дублей) или с полной заменой.</p>
     <button class="act" id="btnExportAll">⬇ Экспорт всех данных</button>
     <button class="act ghost" id="btnImportOpen">⬆ Импорт данных</button>
-    <input type="file" id="importFile" accept=".json,.csv" class="hidden">
+    <input type="file" id="importFile" accept=".json,.csv,.txt" class="hidden">
   </div>
 </section>
 
@@ -145,7 +154,7 @@ video{width:100%;border-radius:8px;background:#000}
   <div class="card">
     <p class="muted">Двигайте ползунок — это «вес на платформе». Кнопка «С весов» в форме записи подставит его, если весы не подключены.</p>
     <input type="range" id="simRange" min="0" max="50" step="0.1" value="0" style="width:100%">
-    <div class="statline">Симулированный вес: <b id="simVal">0.0</b> кг</div>
+    <div class="statline">Симулированный вес: <b id="simVal">0,0</b> кг</div>
   </div>
 </section>
 </main>
@@ -185,24 +194,35 @@ video{width:100%;border-radius:8px;background:#000}
 
 <script>
 let state = { cultures: [], records: [] };
-const LS_KEY = 'harvest_app_v9';
+const LS_KEY = 'harvest_app_v11';
 let editingId = null;
 let btChar = null, btDevice = null;
 let simWeight = 0, lastScaleWeight = null;
 
 const $ = id => document.getElementById(id);
+function fmtW(w){ return (Math.round((+w)*10)/10).toFixed(1).replace('.',','); }
 
 function load(){
   try{
-    let raw = localStorage.getItem(LS_KEY);
-    if(!raw){
-      for(let i=0;i<localStorage.length;i++){
-        const k = localStorage.key(i);
-        if(k && k.indexOf('harvest_app')===0){ raw = localStorage.getItem(k); if(raw) break; }
-      }
-    }
+    const raw = localStorage.getItem(LS_KEY);
     if(raw){ const s = JSON.parse(raw); if(s && Array.isArray(s.cultures) && Array.isArray(s.records)) state = s; }
   }catch(e){}
+  if(state.records.length || state.cultures.length) return;
+  // Подхват данных из любой прежней версии приложения (v5, v7 и т.д.)
+  let best = null;
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i);
+      if(k===LS_KEY) continue;
+      try{
+        const s = JSON.parse(localStorage.getItem(k));
+        if(s && Array.isArray(s.cultures) && Array.isArray(s.records)){
+          if(!best || s.records.length > best.records.length) best = s;
+        }
+      }catch(e2){}
+    }
+  }catch(e1){}
+  if(best) state = best;
 }
 function save(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
 
@@ -218,6 +238,7 @@ document.querySelectorAll('nav button').forEach(b=>{
     document.querySelectorAll('section.tab').forEach(x=>x.classList.remove('active'));
     b.classList.add('active');
     $('tab-'+b.dataset.tab).classList.add('active');
+    if(b.dataset.tab==='summary') renderChart();
   });
 });
 
@@ -245,6 +266,8 @@ function fillSortSelect(){
 function refreshSelects(){
   fillCultureSelect($('f_culture'), false, true);
   fillCultureSelect($('flt_culture'), true, true);
+  fillCultureSelect($('ch_culture'), true, true);
+  fillChartSorts();
   fillSortSelect();
 }
 
@@ -325,14 +348,14 @@ function renderJournal(){
   list.forEach(r=>{
     const tr = document.createElement('tr');
     tr.innerHTML = '<td>'+esc(r.date)+'</td><td>'+esc(r.culture)+'</td><td>'+esc(r.sort||'—')+'</td>'+
-      '<td class="num">'+r.weight+'</td><td class="note">'+esc(r.note||'—')+'</td>'+
+      '<td class="num">'+fmtW(r.weight)+'</td><td class="note">'+esc(r.note||'—')+'</td>'+
       '<td class="actions"><button class="act ghost icon" data-edit="'+r.id+'" title="Редактировать">✎</button> '+
       '<button class="danger icon" data-del="'+r.id+'" title="Удалить">✕</button></td>';
     tb.appendChild(tr);
   });
   if(!list.length){ tb.innerHTML = '<tr><td colspan="6" class="muted">Записей нет (или ничего не подходит под фильтр)</td></tr>'; }
   const total = list.reduce((s,r)=>s+r.weight,0);
-  $('fltStat').textContent = 'Показано: '+list.length+' из '+state.records.length+' записей · всего '+ (Math.round(total*1000)/1000) +' кг';
+  $('fltStat').textContent = 'Показано: '+list.length+' из '+state.records.length+' записей · всего '+ fmtW(total) +' кг';
   tb.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>editRecord(b.dataset.edit)));
   tb.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>deleteRecord(b.dataset.del)));
 }
@@ -370,10 +393,168 @@ function renderSummary(){
   const rows = Object.values(map).sort((a,b)=> b.w-a.w || a.culture.localeCompare(b.culture));
   const tb = $('sumTable').querySelector('tbody');
   tb.innerHTML = rows.map(x=>'<tr><td>'+esc(x.culture)+'</td><td>'+esc(x.sort||'—')+'</td>'+
-    '<td class="num">'+x.n+'</td><td class="num">'+(Math.round(x.w*1000)/1000)+'</td></tr>').join('');
+    '<td class="num">'+x.n+'</td><td class="num">'+fmtW(x.w)+'</td></tr>').join('');
   if(!rows.length) tb.innerHTML = '<tr><td colspan="4" class="muted">Пока нет записей</td></tr>';
-  $('sumTotal').textContent = 'Всего записей: '+state.records.length+' · общий вес: '+(Math.round(total*1000)/1000)+' кг';
+  $('sumTotal').textContent = 'Всего записей: '+state.records.length+' · общий вес: '+fmtW(total)+' кг';
+  renderChart();
 }
+
+/* ---------- ГРАФИК УРОЖАЙНОСТИ ---------- */
+const MONTHS_SHORT = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+function fillChartSorts(){
+  const c = findCulture($('ch_culture').value);
+  const sel = $('ch_sort'), prev = sel.value;
+  const extra = [];
+  if(c){
+    state.records.forEach(r=>{ if(r.culture===c.name && r.sort && !c.sorts.includes(r.sort) && !extra.includes(r.sort)) extra.push(r.sort); });
+  }
+  sel.innerHTML = '';
+  const o = document.createElement('option'); o.value=''; o.textContent='Все сорта'; sel.appendChild(o);
+  (c ? c.sorts.concat(extra) : []).forEach(s=>{
+    const o2 = document.createElement('option'); o2.value=s; o2.textContent=s; sel.appendChild(o2);
+  });
+  if(prev && [...sel.options].some(x=>x.value===prev)) sel.value = prev;
+}
+function weekStart(ds){
+  const p = ds.split('-').map(Number);
+  const dt = new Date(p[0], p[1]-1, p[2]);
+  dt.setDate(dt.getDate() - (dt.getDay()+6)%7); // начало недели — понедельник
+  return dt;
+}
+function niceCeil(v){
+  if(!(v>0)) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for(const m of [1,2,2.5,5,10]){ if(m*p >= v-1e-9) return m*p; }
+  return 10*p;
+}
+let chartLast = null;
+function renderChart(){
+  const cv = $('chart'); if(!cv) return;
+  if(!cv.offsetParent) return; // вкладка сводки скрыта — рисуем при её открытии
+  const period = $('ch_period').value, fc = $('ch_culture').value, fs = $('ch_sort').value;
+  const recs = state.records.filter(r => (!fc || r.culture===fc) && (!fs || (r.sort||'')===fs));
+  const buckets = new Map();
+  recs.forEach(r=>{
+    const d = (r.date||'').slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    let key, label, ts;
+    if(period==='month'){
+      key = d.slice(0,7);
+      const y = +key.slice(0,4), m = +key.slice(5,7);
+      ts = new Date(y, m-1, 1).getTime();
+      label = MONTHS_SHORT[m-1] + ' ' + String(y).slice(2);
+    } else {
+      const ws = weekStart(d); ts = ws.getTime();
+      key = 'w' + ws.getFullYear() + '-' + String(ws.getMonth()+1).padStart(2,'0') + '-' + String(ws.getDate()).padStart(2,'0');
+      label = String(ws.getDate()).padStart(2,'0') + '.' + String(ws.getMonth()+1).padStart(2,'0');
+    }
+    const b = buckets.get(key) || {ts, label, w:0, n:0};
+    b.w += r.weight; b.n++; buckets.set(key, b);
+  });
+  const data = [...buckets.values()].sort((a,b)=>a.ts-b.ts);
+  chartLast = {data, bars:[], hover:-1};
+  if(!data.length){
+    $('ch_stat').textContent = 'Для графика нет записей' + (fc||fs ? ' (проверьте фильтр культуры и сорта)' : '');
+    const dpr = window.devicePixelRatio||1;
+    const cssW = cv.parentElement.clientWidth || 600, cssH = 260;
+    cv.width = cssW*dpr; cv.height = cssH*dpr;
+    cv.style.width = cssW+'px'; cv.style.height = cssH+'px';
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,cssW,cssH);
+    ctx.fillStyle = '#777'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Пока нет записей для графика', cssW/2, cssH/2);
+    return;
+  }
+  const dpr = window.devicePixelRatio||1;
+  const cssW = cv.parentElement.clientWidth || 600, cssH = 260;
+  cv.width = cssW*dpr; cv.height = cssH*dpr;
+  cv.style.width = cssW+'px'; cv.style.height = cssH+'px';
+  chartLast.cssW = cssW; chartLast.cssH = cssH; chartLast.dpr = dpr;
+  drawChart();
+  const first = data[0], last = data[data.length-1];
+  const totalW = data.reduce((s,b)=>s+b.w,0);
+  $('ch_stat').textContent = 'Периодов: '+data.length+' · '+first.label+' — '+last.label+' · всего '+fmtW(totalW)+' кг';
+}
+function drawChart(){
+  const {data, cssW, cssH, dpr} = chartLast;
+  const cv = $('chart');
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cssW,cssH);
+  const padL = 48, padR = 12, padT = 22, padB = 30;
+  const plotW = cssW-padL-padR, plotH = cssH-padT-padB;
+  const maxV = Math.max(...data.map(b=>b.w));
+  const topV = niceCeil(maxV*1.08);
+  // сетка
+  ctx.strokeStyle = '#e6ece6'; ctx.fillStyle = '#888'; ctx.font = '11px sans-serif'; ctx.textAlign = 'right';
+  for(let g=0; g<=4; g++){
+    const v = topV*g/4;
+    const y = padT + plotH*(1 - v/topV);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(cssW-padR, y); ctx.stroke();
+    ctx.fillText(fmtW(v), padL-6, y+4);
+  }
+  // столбцы
+  const n = data.length;
+  const slot = plotW/n;
+  const barW = Math.max(8, Math.min(60, slot*0.72));
+  chartLast.bars = [];
+  const skip = Math.max(1, Math.ceil(38/slot));
+  ctx.font = '11px sans-serif';
+  data.forEach((b,i)=>{
+    const h = plotH*b.w/topV;
+    const x = padL + (i+0.5)*slot - barW/2;
+    const y = padT + plotH - h;
+    const hovered = chartLast.hover===i;
+    ctx.fillStyle = hovered ? '#1b5e20' : '#2e7d32';
+    ctx.beginPath();
+    const r = Math.min(4, barW/4);
+    ctx.moveTo(x, y+h);
+    ctx.lineTo(x, y+r); ctx.arcTo(x, y, x+r, y, r);
+    ctx.lineTo(x+barW-r, y); ctx.arcTo(x+barW, y, x+barW, y+r, r);
+    ctx.lineTo(x+barW, y+h); ctx.closePath(); ctx.fill();
+    chartLast.bars.push({x, y, w:barW, h, label:b.label, val:b.w, cnt:b.n});
+    // подпись оси X
+    if(i % skip === Math.floor((skip-1)/2) || i===n-1){
+      ctx.fillStyle = '#666'; ctx.textAlign = 'center';
+      ctx.fillText(b.label, x+barW/2, cssH-10);
+    }
+    // значение над столбцом
+    if(slot >= 30){
+      ctx.fillStyle = '#444'; ctx.textAlign = 'center';
+      ctx.fillText(fmtW(b.w), x+barW/2, y-4);
+    }
+  });
+  // подсказка
+  const hv = chartLast.hover;
+  if(hv>=0 && chartLast.bars[hv]){
+    const b = chartLast.bars[hv];
+    const txt = b.label+' · '+fmtW(b.val)+' кг · записей: '+b.cnt;
+    ctx.font = '12px sans-serif';
+    const tw = ctx.measureText(txt).width + 16;
+    let tx = Math.min(Math.max(b.x + b.w/2 - tw/2, 4), cssW - tw - 4);
+    const ty = Math.max(b.y - 30, 4);
+    ctx.fillStyle = 'rgba(30,50,30,.88)';
+    ctx.beginPath();
+    ctx.moveTo(tx, ty); ctx.lineTo(tx+tw, ty); ctx.lineTo(tx+tw, ty+22); ctx.lineTo(tx, ty+22);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.fillText(txt, tx+8, ty+15);
+  }
+}
+$('ch_period').addEventListener('change', renderChart);
+$('ch_culture').addEventListener('change', ()=>{ fillChartSorts(); renderChart(); });
+$('ch_sort').addEventListener('change', renderChart);
+$('chart').addEventListener('mousemove', e=>{
+  if(!chartLast || !chartLast.bars.length) return;
+  const r = e.target.getBoundingClientRect();
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  let h = -1;
+  chartLast.bars.forEach((b,i)=>{ if(x>=b.x && x<=b.x+b.w && y>=b.y && y<=b.y+b.h) h = i; });
+  if(h !== chartLast.hover){ chartLast.hover = h; drawChart(); }
+});
+$('chart').addEventListener('mouseleave', ()=>{ if(chartLast && chartLast.hover!==-1){ chartLast.hover = -1; drawChart(); } });
+window.addEventListener('resize', renderChart);
 
 /* ---------- СПРАВОЧНИКИ UI ---------- */
 function renderDict(){
@@ -516,7 +697,7 @@ $('btnScanApply').addEventListener('click',()=>{
 /* ---------- BLUETOOTH ---------- */
 function setBtStatus(){
   $('btStatus').textContent = 'Статус: ' + (btChar ? 'подключено' : 'не подключено') + '. Последний вес: ' +
-    (lastScaleWeight!=null ? (Math.round(lastScaleWeight*1000)/1000)+' кг' : '—');
+    (lastScaleWeight!=null ? fmtW(lastScaleWeight)+' кг' : '—');
 }
 $('btnBtFind').addEventListener('click', async ()=>{
   if(!navigator.bluetooth){ alert('Web Bluetooth не поддерживается этим браузером. Используйте Chrome.'); return; }
@@ -559,14 +740,48 @@ $('btnTakeWeight').addEventListener('click',()=>{
 });
 $('simRange').addEventListener('input',e=>{
   simWeight = parseFloat(e.target.value);
-  $('simVal').textContent = simWeight.toFixed(1);
+  $('simVal').textContent = fmtW(simWeight);
   if($('autoWeight').checked && !btChar){ $('f_weight').value = simWeight; }
 });
+
+/* ---------- ИМПОРТ CSV ---------- */
+function parseCsv(text){
+  const lines = text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()!=='');
+  if(!lines.length) return null;
+  const sep = lines[0].split(';').length >= lines[0].split(',').length ? ';' : ',';
+  const header = lines[0].split(sep).map(h=>h.trim().toLowerCase());
+  const idx = {
+    date:    header.findIndex(h=>h.indexOf('дата')===0),
+    culture: header.findIndex(h=>h.indexOf('культур')===0),
+    sort:    header.findIndex(h=>h.indexOf('сорт')===0),
+    weight:  header.findIndex(h=>h.indexOf('вес')>=0),
+    note:    header.findIndex(h=>h.indexOf('примеч')===0)
+  };
+  if(idx.date<0 || idx.culture<0 || idx.weight<0) return null;
+  const records = [], cultures = [];
+  for(let i=1;i<lines.length;i++){
+    const cells = lines[i].split(sep);
+    const date = (cells[idx.date]||'').trim();
+    const culture = (cells[idx.culture]||'').trim();
+    const wRaw = (cells[idx.weight]||'').trim().replace(/\s/g,'').replace(',','.');
+    const weight = parseFloat(wRaw);
+    const sort = idx.sort>=0 ? (cells[idx.sort]||'').trim() : '';
+    const note = idx.note>=0 ? (cells[idx.note]||'').trim() : '';
+    if(!culture || !(weight>0)) continue;
+    let c = cultures.find(x=>x.name===culture);
+    if(!c){ c = {name:culture, sorts:[]}; cultures.push(c); }
+    if(sort && !c.sorts.includes(sort)) c.sorts.push(sort);
+    records.push({ id:'r'+Date.now()+'_'+i+'_'+Math.floor(Math.random()*1000),
+      date, culture, sort, weight, note, createdAt:Date.now() });
+  }
+  if(!records.length) return null;
+  return {cultures, records};
+}
 
 /* ---------- РЕЗЕРВНОЕ КОПИРОВАНИЕ ---------- */
 let pendingImport = null;
 $('btnExportAll').addEventListener('click',()=>{
-  const blob = new Blob([JSON.stringify({version:7, exportedAt:new Date().toISOString(), ...state}, null, 2)],
+  const blob = new Blob([JSON.stringify({version:11, exportedAt:new Date().toISOString(), ...state}, null, 2)],
     {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -574,48 +789,20 @@ $('btnExportAll').addEventListener('click',()=>{
   a.click(); URL.revokeObjectURL(a.href);
 });
 $('btnImportOpen').addEventListener('click',()=>$('importFile').click());
-function strHash(s){ let x=5381; for(let i=0;i<s.length;i++){ x=((x*33)^s.charCodeAt(i))>>>0; } return x.toString(36); }
-
-function parseCsvData(text){
-  const lines = text.replace(/^\ufeff/,'').split(/\r?\n/).filter(l=>l.trim());
-  if(lines.length<2) throw new Error('в файле нет строк с данными');
-  const head = lines[0].split(';').map(s=>s.trim().toLowerCase().replace(/[,.\s]/g,''));
-  const iD = head.indexOf('дата'), iC = head.indexOf('культура'), iS = head.indexOf('сорт'),
-        iW = head.indexOf('вескг'), iN = head.indexOf('примечание');
-  if(iC<0 || iW<0) throw new Error('в CSV не найдены колонки «Культура» и «Вес кг»');
-  const cultures = {}, records = [], counts = {};
-  lines.slice(1).forEach(l=>{
-    const c = l.split(';').map(s=>s.trim());
-    const culture = (c[iC]||'').trim();
-    const w = parseFloat((c[iW]||'').replace(',','.'));
-    if(!culture || !(w>0)) return;
-    const sort = iS>=0 ? (c[iS]||'').trim() : '';
-    const date = ((iD>=0 ? (c[iD]||'').trim() : '') || today());
-    const note = iN>=0 ? (c[iN]||'').trim() : '';
-    if(!cultures[culture]) cultures[culture] = {name:culture, sorts:[]};
-    if(sort && cultures[culture].sorts.indexOf(sort)<0) cultures[culture].sorts.push(sort);
-    const key = [date,culture,sort,w,note].join('|');
-    counts[key] = (counts[key]||0)+1;
-    records.push({ id:'csv_'+strHash(key)+'_'+counts[key], date:date, culture:culture, sort:sort,
-      weight:w, note:note, createdAt:Date.now(), csv:true });
-  });
-  if(!records.length) throw new Error('в CSV не найдено записей (проверьте колонки «Культура» и «Вес кг»)');
-  return { cultures: Object.keys(cultures).map(k=>cultures[k]), records: records };
-}
-
 $('importFile').addEventListener('change',e=>{
   const f = e.target.files[0]; e.target.value = '';
   if(!f) return;
   const fr = new FileReader();
   fr.onload = ()=>{
     try{
-      const text = fr.result;
+      const t = String(fr.result).replace(/^\uFEFF/,'').trim();
       let data;
-      if(text.replace(/^\ufeff/,'').trim().charAt(0)==='{'){
-        data = JSON.parse(text);
+      if(t.startsWith('{')){
+        data = JSON.parse(t);
         if(!data || !Array.isArray(data.cultures) || !Array.isArray(data.records)) throw new Error('неверный формат');
-      }else{
-        data = parseCsvData(text);
+      } else {
+        data = parseCsv(fr.result);
+        if(!data) throw new Error('не удалось разобрать CSV-файл');
       }
       pendingImport = data;
       $('importInfo').textContent = 'В файле: культур — '+data.cultures.length+', записей — '+data.records.length+'. Выберите способ импорта.';
@@ -633,16 +820,14 @@ $('btnImpMerge').addEventListener('click',()=>{
     else (c.sorts||[]).forEach(s=>{ if(!ex.sorts.includes(s)) ex.sorts.push(s); });
   });
   const ids = new Set(state.records.map(r=>r.id));
+  const sigs = new Set(state.records.map(r=>(r.date||'')+'|'+(r.culture||'')+'|'+(r.sort||'')+'|'+(+r.weight||0)+'|'+(r.note||'')));
   pendingImport.records.forEach(r=>{
-    if(r && r.id && !ids.has(r.id)){
-      if(r.csv){
-        const dup = state.records.some(x=> x.date===(r.date||today()) && x.culture===(r.culture||'') &&
-          (x.sort||'')===(r.sort||'') && (+x.weight||0)===(+r.weight||0) && (x.note||'')===(r.note||''));
-        if(dup) return;
-      }
-      state.records.push({id:r.id, date:r.date||today(), culture:r.culture||'', sort:r.sort||'',
-        weight:+r.weight||0, note:r.note||'', createdAt:r.createdAt||Date.now()});
-    }
+    if(!r) return;
+    const sig = (r.date||'')+'|'+(r.culture||'')+'|'+(r.sort||'')+'|'+(+r.weight||0)+'|'+(r.note||'');
+    if((r.id && ids.has(r.id)) || sigs.has(sig)) return;
+    sigs.add(sig);
+    state.records.push({id:r.id||('r'+Date.now()+Math.floor(Math.random()*1000)), date:r.date||today(),
+      culture:r.culture||'', sort:r.sort||'', weight:+r.weight||0, note:r.note||'', createdAt:r.createdAt||Date.now()});
   });
   finishImport();
 });
